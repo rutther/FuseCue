@@ -1,0 +1,58 @@
+{
+  "schema_version": 1,
+  "id": "siteos.conversations",
+  "name": "会话核心",
+  "version": "1.2.1",
+  "host_api": ">=1.0.0,<2.0.0",
+  "requires": {},
+  "django_apps": [
+    "siteos_conversations.apps.ConversationsConfig"
+  ],
+  "capabilities": [
+    "conversations.commands.v1",
+    "conversations.configuration.v1"
+  ],
+  "permissions": [
+    "conversations.read",
+    "conversations.reply",
+    "conversations.assign",
+    "conversations.manage",
+    "conversations.admin"
+  ],
+  "navigation": [
+    {
+      "key": "conversations",
+      "label": "会话",
+      "route": "plugin_admin:siteos.conversations:inbox",
+      "icon": "messages-square"
+    },
+    {
+      "key": "conversations.inbox",
+      "label": "收件箱",
+      "route": "plugin_admin:siteos.conversations:inbox",
+      "icon": "inbox"
+    },
+    {
+      "key": "conversations.accounts",
+      "label": "渠道账号",
+      "route": "plugin_admin:siteos.conversations:accounts",
+      "icon": "plug"
+    },
+    {
+      "key": "conversations.teams",
+      "label": "团队规则",
+      "route": "plugin_admin:siteos.conversations:teams",
+      "icon": "users"
+    },
+    {
+      "key": "conversations.runtime",
+      "label": "运行记录",
+      "route": "plugin_admin:siteos.conversations:runtime",
+      "icon": "activity"
+    }
+  ],
+  "data_schema": 1,
+  "compatible_data_schemas": [
+    1
+  ]
+}

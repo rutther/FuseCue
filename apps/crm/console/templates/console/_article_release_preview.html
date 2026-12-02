@@ -20,11 +20,20 @@
     {% endif %}
     <p><a href="{% url 'console:articles' %}">返回文章管理</a> · <a href="{% url 'console:releases' %}">整站候选、选版与部署</a></p>
     <h3>最近20条预览记录</h3>
+    {% if isolated_version %}<p><a href="{% url 'console:article_isolated_file' artifact='articles/index.html' %}">打开当前隔离预览</a></p>{% endif %}
     <p>以下是私有预览记录，不代表官网上线；刷新或重新进入后仍可查看。单篇草稿预览不能作为整站部署候选。</p>
     {% for record in article_preview_history %}
       <details>
         <summary>{{ record.createdAt|date:"Y-m-d H:i" }} — {% if record.wholeSite %}整站已发布文章{% else %}单篇预览{% endif %} — {% if record.status == 'built' %}已生成，未上线{% else %}生成失败{% endif %}</summary>
         {% if record.error %}<p>检查代码：{{ record.error }}</p>{% endif %}
+        {% if isolated_enabled and record.wholeSite and record.status == 'built' %}
+        <form method="post">{% csrf_token %}
+          <input type="hidden" name="record" value="{{ record.id }}">
+          <input type="hidden" name="expected" value="{{ isolated_version }}">
+          <button class="button" name="action" value="activateIsolated">在隔离站点查看此版</button>
+          <button class="button" name="action" value="rollbackIsolated">恢复已存的此版</button>
+        </form>
+        {% endif %}
         <p style="overflow-wrap:anywhere">{{ record.version }}</p>
         <ul>{% for link in record.links %}<li style="overflow-wrap:anywhere"><a href="{{ link.url }}" target="_blank" rel="noopener">{{ link.name }}</a></li>{% endfor %}</ul>
       </details>

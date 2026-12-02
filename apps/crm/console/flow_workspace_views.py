@@ -12,6 +12,7 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 
 from marketing.models import MarketingLoop, MarketingProvider
+from .flow_relations import collection_relations
 from .access import MARKETING_ROLES, SYSTEM_ROLES, user_has_any_role
 from .flow_workspace_schema import TEMPLATE, definitions
 from .flow_workspace_service import FlowConflict, create_flow, lookup, mutate_flow, serialize
@@ -115,6 +116,7 @@ def flow_workspace_collection(request):
                   for loop in loops if loop.template_version!=TEMPLATE]
         defs = definitions(site)
         return JsonResponse({'loops':current,'definitions':defs,'legacyLoops':legacy,
+            **({'relations': collection_relations(site, supported)} if request.GET.get('include') == 'relations' else {}),
             'canManageRuntime':user_has_any_role(request.user, SYSTEM_ROLES),
             'catalog':{'forms':[{'id':key,'name':name} for key,name in defs['form']['fields'][0]['options']]}})
     except (ValidationError,FlowConflict,DatabaseError,MarketingProvider.DoesNotExist) as error:

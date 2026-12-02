@@ -1,0 +1,1 @@
+{% include 'service/auth/styles.html' %}<div class="auth-page"><h1>暂不能创建客户端</h1><section class="paper"><h2>请先配置服务访问地址</h2><p>当前服务尚未设置有效的固定访问地址。请在部署维护面板完成访问地址配置和验证，再返回此处创建连接。</p><p><a href="{% url 'conversations:api_clients' site_id=workspace.pk %}">返回客户端列表</a></p></section></div>

@@ -2,22 +2,25 @@
 # Install this file for exact version selection; requirements.txt remains
 # the human-maintained direct dependency declaration.
 asgiref==3.12.1
+Authlib==1.9.3
 certifi==2026.10.19
 cffi==2.1.1
 charset-normalizer==3.5.1
 cryptography==50.0.1
+defusedxml==0.7.1
 Django==5.2.18
 et_xmlfile==2.0.0
 google-auth==2.57.0
 gunicorn==23.0.0
 idna==3.19
+joserfc==1.8.0
 markdown-it-py==4.2.0
 mdurl==0.1.2
 openpyxl==3.1.5
 packaging==26.3
-psycopg==3.3.3
 psycopg-binary==3.3.3
-pyasn1==0.6.4
+psycopg==3.3.3
+pyasn1==0.6.5
 pyasn1_modules==0.4.2
 pycountry==26.2.16
 pycparser==3.0

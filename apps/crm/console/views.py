@@ -104,6 +104,9 @@ from .audit import (
     privacy_request_snapshot,
     record_audit,
 )
+from .branding import ConsoleBrandingConflict, load_console_brand, save_console_brand
+from .branding_forms import ConsoleBrandingForm
+from .article_isolated_publish import activate_isolated_articles, isolated_store
 from .email_forms import SmtpSettingsForm
 from .data_governance_forms import AttachmentCleanupForm, RetentionExecutionForm, RetentionPolicyForm
 from .crm_files import process_private_attachment_cleanup
@@ -225,6 +228,7 @@ CONTENT_ROUTE_CAPABILITIES: dict[str, frozenset[str]] = {
     'article_preview_file': frozenset(
         {CONTENT_READ, RELEASES_READ, RELEASES_PREVIEW_BUILD}
     ),
+    'article_isolated_file': frozenset({CONTENT_READ, RELEASES_READ, RELEASES_PREVIEW_BUILD}),
     'website_candidate_build': frozenset(
         {CONTENT_READ, RELEASES_READ, RELEASES_CANDIDATE_BUILD}
     ),
@@ -2008,9 +2012,90 @@ def _smtp_delivery_snapshot(delivery) -> dict:
     }
 
 
+def _console_brand_snapshot(brand: dict) -> dict:
+    return {
+        'name': brand.get('name', ''),
+        'subtitle': brand.get('subtitle', ''),
+        'browser_title': brand.get('browser_title', ''),
+        'logo_asset_id': brand.get('logo_asset_id'),
+        'home_url': brand.get('home_url', ''),
+    }
+
+
+@login_required
+@require_http_methods(['GET', 'POST'])
+def system_branding(request):
+    site, locale = default_site_locale(requested_locale_code(request))
+    current_brand = load_console_brand(site=site)
+    initial = {
+        'version': current_brand['version'],
+        'name': current_brand['name'],
+        'subtitle': current_brand['subtitle'],
+        'browser_title': current_brand['browser_title'],
+        'logo_asset': current_brand['logo_asset_id'],
+        'home_url': current_brand['home_url'],
+    }
+    form = ConsoleBrandingForm(request.POST or None, site=site, initial=initial)
+
+    if request.method == 'POST' and form.is_valid():
+        before = _console_brand_snapshot(current_brand)
+        try:
+            with transaction.atomic():
+                saved_brand = save_console_brand(
+                    site=site,
+                    expected_version=form.cleaned_data['version'],
+                    values=form.brand_values(),
+                )
+                record_audit(
+                    actor=request.user,
+                    action='console_branding_updated',
+                    entity_table='site',
+                    entity_id=site.pk,
+                    before=before,
+                    after=_console_brand_snapshot(saved_brand),
+                    request=request,
+                    metadata={'site_code': site.code},
+                )
+        except ConsoleBrandingConflict:
+            form.add_error(None, '品牌设置已被其他管理员更新，请刷新页面核对后再保存。')
+            current_brand = load_console_brand(site=site)
+        except (DatabaseError, ValueError):
+            form.add_error(None, '品牌设置未能保存，原配置已保留，请稍后重试。')
+        else:
+            messages.success(request, '系统品牌已更新，后台导航与登录页将统一显示新信息。')
+            return redirect('console:system_branding')
+
+    logo_assets = list(form.fields['logo_asset'].queryset)
+    return render_form_console(
+        request,
+        section_key='system_branding',
+        page_payload=system_page_payload(
+            title='系统品牌',
+            description='统一管理后台左上角品牌、浏览器标题和首页入口。',
+        ),
+        workspace_template='console/_system_branding_workspace.html',
+        locale_code=locale.locale_code,
+        extra_stylesheets=['console/system-branding.css'],
+        extra_scripts=['console/system-branding.js'],
+        extra_context={
+            'hide_toolrows': True,
+            'hide_topbar_center': True,
+            'branding_form': form,
+            'branding_current': current_brand,
+            'branding_logo_assets': logo_assets,
+            'branding_asset_upload_url': reverse('console:asset_upload'),
+            'stylesheet_version': '20261019-branding-1',
+        },
+    )
+
+
 @login_required
 def smtp_settings(request):
+    from leads.rule_models import rules_own_site
     site, locale = default_site_locale(requested_locale_code(request))
+    if site and rules_own_site(site.pk):
+        from .lead_rule_workspace import workspace
+        return workspace(request, site, locale)
     lead_form = LeadFormDefinition.objects.filter(site=site, code='project-inquiry').first()
     recipients = form_notification_recipients(lead_form) if lead_form else []
     default_email = recipients[0] if recipients else ''
@@ -3572,6 +3657,18 @@ def release_build_preview(request):
 @require_http_methods(['GET', 'POST'])
 def article_release_preview(request):
     site, locale, capabilities = content_site_scope(request, 'article_release_preview')
+    if request.method == 'POST' and request.POST.get('action') in {'activateIsolated', 'rollbackIsolated'}:
+        identifier = request.POST.get('record', '')
+        try:
+            if not identifier.isascii() or not identifier.isdigit() or len(identifier) > 18 or 'expected' not in request.POST:
+                raise ArticleDeliveryError('invalid_activation_request')
+            activate_isolated_articles(user=request.user, site=site, record_id=int(identifier),
+                expected=request.POST['expected'], rollback=request.POST['action'] == 'rollbackIsolated')
+        except (ArticleDeliveryError, OSError):
+            messages.error(request, '切换失败，请刷新页面并核对预览版本。')
+        else:
+            messages.success(request, '隔离站点已切换，可打开查看。')
+        return redirect('console:article_release_preview')
     selected = request.POST.get('article') if request.method == 'POST' else request.GET.get('article')
     article = None
     if selected:
@@ -3604,12 +3701,18 @@ def article_release_preview(request):
         history.append({'id':record.pk, 'wholeSite':manifest.get('scope')=='sitePublished',
             'status':record.status, 'createdAt':record.created_at, 'version':manifest.get('version',''),
             'error':manifest.get('errorCode',''), 'links':links(manifest) if record.status=='built' else []})
+    try:
+        isolated_version = isolated_store(site).current()
+    except (ArticleDeliveryError, OSError):
+        isolated_version = ''
     response = render_form_console(request, section_key='articles', locale_code=locale.locale_code,
         page_payload={'title':'文章发布预览','sectionKey':'articles',
             'description':'从已保存正文生成私有预览；预览不等于官网上线。'},
         workspace_template='console/_article_release_preview.html',
         extra_stylesheets=['console/article-workspace.css'],
         extra_context={'preview_article':article, 'article_preview_result':result,
+            'isolated_enabled': ROLE_SYSTEM_ADMIN in user_role_keys(request.user),
+            'isolated_version': isolated_version,
             'article_preview_error':error, 'article_preview_history':history,
             'can_build_website_candidate': RELEASES_CANDIDATE_BUILD in capabilities})
     response['Cache-Control'] = 'private, no-store'
@@ -3899,3 +4002,24 @@ def article_preview_file(request, version: str, artifact: str):
     if result is None:
         raise Http404('文章私有预览中没有该文件。')
     return _private_preview_response(*result)
+
+
+@login_required
+@require_GET
+def article_isolated_file(request, artifact):
+    site, _locale, _capabilities = content_site_scope(request, 'article_isolated_file')
+    base = reverse('console:article_isolated_file', kwargs={'artifact': 'placeholder'}).removesuffix('placeholder')
+    try:
+        store = isolated_store(site)
+        version = store.current()
+        if not version or reviewed_article_preview(site=site, version=version) is None:
+            raise Http404('尚未选择隔离版本。')
+        result = read_private_preview(version=version, artifact=artifact, base=base, store=store,
+            asset_root=Path(settings.SITEOS_ARTICLE_PREVIEW_ASSET_ROOT), uploaded_site=site)
+    except (OSError, ArticleDeliveryError):
+        raise Http404('隔离预览暂不可用。') from None
+    if result is None:
+        raise Http404('隔离预览中没有此文件。')
+    response = _private_preview_response(*result)
+    response['X-Article-Version'] = version
+    return response

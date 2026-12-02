@@ -1,0 +1,7 @@
+<section class="cv-settings">
+  <header class="cv-group-heading"><div><h2>{{ account.name }} · 消息模板</h2><p>读取平台上已有的模板。这里不会创建模板或给客户发送消息。</p></div><a class="button neutral" href="{% url 'conversations:accounts' site_id=workspace.pk %}">返回账号</a></header>
+  {% if notice %}<p role="status">{{ notice }}</p>{% endif %}
+  <form method="post" class="cv-config-form">{% csrf_token %}{{ form.non_field_errors }}{% for field in form %}<label>{{ field.label }}{{ field }}<small>{{ field.help_text }}</small>{{ field.errors }}</label>{% endfor %}<button class="button primary" type="submit">从平台读取 / 刷新</button></form>
+  <div class="cv-table-wrap"><table><thead><tr><th>模板</th><th>语言</th><th>平台状态</th><th>最近读取</th><th>可用范围</th></tr></thead><tbody>{% for item in templates %}<tr><td>{{ item.name }}</td><td>{{ item.language }}</td><td>{{ item.status }}</td><td>{{ item.synced_at|date:'Y-m-d H:i' }}</td><td>{{ item.unsupported_reason|default:'普通文本模板与按钮' }}</td></tr>{% empty %}<tr><td colspan="5">尚未读取模板。填写与此号码关联的 WABA ID、模板名称及语言。</td></tr>{% endfor %}</tbody></table></div>
+  <p class="cv-muted">仅批准状态可发送。读取超过24小时需要刷新，发送前还会向平台核对模板状态。平台拒绝、暂停或修改后的模板不会按旧内容发送。</p>
+</section>

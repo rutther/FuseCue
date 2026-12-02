@@ -91,7 +91,7 @@ class WorkbenchV2ViewTests(TestCase):
 
     def _get_workbench(self, role=ROLE_SALES, payload=None):
         self.client.force_login(self.users[role])
-        site = SimpleNamespace(pk=11, id=11, code='new-crown', name='New Crown')
+        site = SimpleNamespace(pk=11, id=11, code='sample-company', name='Sample Company')
         locale = SimpleNamespace(pk=21, id=21, locale_code='zh')
         content_navigation = (
             patch('console.navigation.content_navigation_entries', return_value=[])
@@ -154,7 +154,7 @@ class WorkbenchV2ViewTests(TestCase):
         # content capability queries because unmanaged grant tables are
         # covered by the dedicated navigation and route-permission suites.
         self.client.force_login(self.users[ROLE_CONTENT_OPS])
-        site = SimpleNamespace(pk=11, id=11, code='new-crown', name='New Crown')
+        site = SimpleNamespace(pk=11, id=11, code='sample-company', name='Sample Company')
         locale = SimpleNamespace(pk=21, id=21, locale_code='zh')
         with (
             patch(
@@ -288,7 +288,7 @@ class WorkbenchV2ViewTests(TestCase):
     def test_content_canonical_alias_remains_fail_closed_for_content_ops(self):
         self.client.force_login(self.users[ROLE_CONTENT_OPS])
 
-        site = SimpleNamespace(pk=11, id=11, code='new-crown', enabled=True)
+        site = SimpleNamespace(pk=11, id=11, code='sample-company', enabled=True)
         locale = SimpleNamespace(pk=21, id=21, site_id=11, locale_code='en', enabled=True)
         with (
             patch('console.views._resolved_content_site_locale', return_value=(site, locale)),

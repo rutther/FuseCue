@@ -53,7 +53,13 @@ jobs:
           npm test
           npm run build
       - name: Complete synthetic SQLite compatibility regression
-        run: python scripts/run_application_tests.py
+        run: python scripts/run_application_tests.py --exclude-tag local_root_authority
+      - name: Local root ticket issuance and revocation in the ephemeral runner
+        run: |
+          sudo env PYTHONDONTWRITEBYTECODE=1 LD_LIBRARY_PATH="$pythonLocation/lib" \
+            "$pythonLocation/bin/python" scripts/run_application_tests.py --tag local_root_authority
+      - name: Conversation plugin workspace, account and messaging contracts
+        run: python tools/test_conversations_isolated.py test_core test_workspace test_configuration
 
   postgres-and-compose:
     runs-on: ubuntu-24.04

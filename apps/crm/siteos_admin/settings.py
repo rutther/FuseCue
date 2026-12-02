@@ -45,15 +45,13 @@ if not SECRET_KEY:
 ALLOWED_HOSTS = env_list('SITEOS_ADMIN_ALLOWED_HOSTS', '127.0.0.1,localhost,testserver')
 if DEBUG and '*' not in ALLOWED_HOSTS:
     ALLOWED_HOSTS.append('*')
-try:
-    for candidate in {
-        socket.gethostbyname(socket.gethostname()),
-        *socket.gethostbyname_ex(socket.gethostname())[2],
-    }:
-        if candidate and candidate not in ALLOWED_HOSTS:
-            ALLOWED_HOSTS.append(candidate)
-except OSError:
-    pass
+if '*' not in ALLOWED_HOSTS:
+    try:
+        for candidate in socket.gethostbyname_ex(socket.gethostname())[2]:
+            if candidate and candidate not in ALLOWED_HOSTS:
+                ALLOWED_HOSTS.append(candidate)
+    except OSError:
+        pass
 
 INSTALLED_APPS = [
     'django.contrib.admin',
@@ -66,11 +64,47 @@ INSTALLED_APPS = [
     'leads',
     'marketing',
     'sitecore',
+    'pluginhost.apps.PluginHostConfig',
 ]
+
+# Deployment-owned startup state. Uploading a package cannot change this list
+# in a running request process. Candidate overrides are used only by the
+# installer when it launches a separate migration/health process.
+from pluginhost.artifacts import BundleError
+from pluginhost.bootstrap import HOST_API, activate_import_path, bootstrap_runtime
+
+SITEOS_PLUGIN_API_VERSION = HOST_API
+SITEOS_PLUGIN_ROOT = Path(os.getenv('SITEOS_PLUGIN_ROOT', str(BASE_DIR / '.runtime/plugins')))
+SITEOS_PLUGIN_TRUST_ROOTS_FILE = os.getenv('SITEOS_PLUGIN_TRUST_ROOTS_FILE') or None
+SITEOS_PLUGIN_UPLOAD_ROOT = Path(os.getenv('SITEOS_PLUGIN_UPLOAD_ROOT', str(BASE_DIR / '.runtime/plugin-uploads')))
+SITEOS_PLUGIN_DEPLOYMENT_OPERATOR_GROUPS = tuple(env_list('SITEOS_PLUGIN_DEPLOYMENT_OPERATOR_GROUPS', 'SiteOS System Admin'))
+SITEOS_PLUGIN_CONTROL_PLANE_ONLY = env_bool('SITEOS_PLUGIN_CONTROL_PLANE_ONLY', '0')
+SITEOS_SERVICE_CALLBACK_ORIGIN = os.getenv('SITEOS_SERVICE_CALLBACK_ORIGIN', '')
+from pluginhost.service_install.client import deployment_config as service_install_config
+try:
+    globals().update(service_install_config(os.environ))
+except ValueError:
+    raise ImproperlyConfigured('服务安装代理配置无效。') from None
+from pluginhost.service_connections.configuration import deployment_config, ConfigurationError
+try:
+    globals().update(deployment_config(os.environ))
+except ConfigurationError:
+    raise ImproperlyConfigured('服务连接的部署密钥或网络策略配置无效。') from None
+try:
+    candidate_generation = os.getenv('SITEOS_PLUGIN_CANDIDATE_GENERATION')
+    SITEOS_PLUGIN_SNAPSHOT = None if SITEOS_PLUGIN_CONTROL_PLANE_ONLY else bootstrap_runtime(
+        SITEOS_PLUGIN_ROOT, SITEOS_PLUGIN_TRUST_ROOTS_FILE, BASE_DIR / 'requirements.lock',
+        candidate=int(candidate_generation) if candidate_generation is not None else None,
+        host_api=HOST_API, source_root=BASE_DIR,
+    )
+    INSTALLED_APPS += list(activate_import_path(SITEOS_PLUGIN_SNAPSHOT))
+except (BundleError, OSError, ValueError) as error:
+    raise ImproperlyConfigured('插件运行环境校验失败；请由安装执行器核对恢复。') from error
 
 MIDDLEWARE = [
     'console.response_policy.AdminResponsePolicyMiddleware',
     'django.middleware.security.SecurityMiddleware',
+    'pluginhost.runtime_gate.RuntimeGateMiddleware',
     'django.contrib.sessions.middleware.SessionMiddleware',
     'django.middleware.common.CommonMiddleware',
     'django.middleware.csrf.CsrfViewMiddleware',

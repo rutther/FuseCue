@@ -1,0 +1,11 @@
+<section class="cv-settings">
+  <header class="cv-group-heading"><div><h2>发送模板 · {{ thread.display_name|default:thread.external_contact_id }}</h2><p>{{ thread.account.name }} · {{ thread.external_contact_id }}。只发送给当前会话。</p></div><a class="button neutral" href="{% url 'conversations:inbox' site_id=workspace.pk %}?thread={{ thread.pk }}">返回会话</a></header>
+  {% if error %}<p class="cv-error" role="alert">{{ error }}</p>{% endif %}
+  <form method="get" class="cv-config-form"><label>选择已读取的模板<select name="template"><option value="">请选择</option>{% for item in templates %}<option value="{{ item.pk }}"{% if item.pk == selected_template.pk %} selected{% endif %}>{{ item.name }} · {{ item.language }} · {{ item.status }}</option>{% endfor %}</select></label><button type="submit" class="button neutral">填写模板</button></form>
+  {% if selected_template %}
+    {% if schema.unsupported_reason %}<p class="cv-error">{{ schema.unsupported_reason }}</p>{% else %}
+      <div class="cv-note-guidance"><strong>模板内容</strong>{% for part in schema.preview %}<p style="white-space:pre-wrap">{{ part.text }}</p>{% endfor %}</div>
+      <form method="post" class="cv-config-form" data-draft-form>{% csrf_token %}{{ form.non_field_errors }}{% for field in form %}{% if field.is_hidden %}{{ field }}{% else %}<label>{{ field.label }}{{ field }}{{ field.errors }}</label>{% endif %}{% endfor %}<p class="cv-muted" role="status" data-cv-submit-status>点击后进入发送队列，平台接收和送达状态将在会话中显示。</p><button class="button primary" type="submit"{% if selected_template.status != 'APPROVED' %} disabled{% endif %}>确认并加入发送队列</button></form>
+    {% endif %}
+  {% else %}<p class="cv-muted">尚无模板时，请让管理员在“渠道账号 → 消息模板”读取平台已有模板。</p>{% endif %}
+</section>

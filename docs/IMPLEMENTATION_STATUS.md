@@ -1,5 +1,39 @@
 # Implementation status / 实现状态
 
+## December 2026 demonstration build
+
+The demonstration includes site branding, an inquiry-routing diagram, operator-uploaded
+customer reference review and isolated article previews. The public site contains
+38 corporate pages and 27 snapshot pages across English, French and Arabic.
+
+The Django run completed 1,721 tests with 153 skips. The distribution suite passed
+118 tests and the three website interaction suites passed 17 tests. A signed standalone
+conversation release was installed on two Linux hosts through the installation panel.
+Its application runs with an unprivileged service identity. The demo uses synthetic
+business records and keeps external mail, ad delivery and WhatsApp sends disabled.
+
+## 0.2.0-rc.8 candidate
+
+The PostgreSQL installation checks cover schema 0048, legacy notification
+handoff, a website form submission, one in-memory rule delivery across two
+polls, and redaction after privacy processing. The standalone conversation
+suite passed 246 tests on Linux with a fresh PostgreSQL 18.3 database.
+External ad platforms, SMTP recipients and WhatsApp recipients were excluded
+from these acceptance runs.
+
+## 0.2.0-rc.7 local candidate
+
+The relationship view loads the same collection as the guided-loop list. The
+page inspector distinguishes site-wide targets from flow scopes and shows public
+destination IDs. Editing an applied submission-page rule requires system
+permissions. The application rechecks revision, scope, catalogue membership and
+the form on the selected page. Configuration changes do not replay past events.
+
+The synthetic runtime regression adds a submission page, rejects a page
+without the selected form and rejects a stale edit. Local PostgreSQL 17 testing
+covered a clean install, restore, web submission and lead conversion. This
+candidate has not been published to a remote release.
+
 ## v0.2.0-rc.5 release candidate — 2026-10-20
 
 This candidate synchronizes reusable acquisition, CRM operations and guided-loop

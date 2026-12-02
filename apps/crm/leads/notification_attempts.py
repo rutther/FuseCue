@@ -7,7 +7,7 @@ from email.utils import parseaddr
 import re
 
 from django.conf import settings
-from django.db import DatabaseError, transaction
+from django.db import connection, DatabaseError, transaction
 from django.db.models import Max
 from django.utils import timezone
 
@@ -62,6 +62,14 @@ def claim_notification(submission_id: int, kind: str):
         lead = LeadSubmission.objects.select_for_update(of=('self',)).select_related('form').filter(pk=submission_id).first()
         if lead is None or lead.trashed_at is not None:
             return None
+        if connection.vendor == 'postgresql':
+            # A site can switch mail owners while an old delivery is starting.
+            # Share the site's row lock with other claimants until this claim commits.
+            from leads.rule_models import rules_own_site
+            with connection.cursor() as cursor:
+                cursor.execute('SELECT id FROM site WHERE id = %s FOR SHARE', [lead.site_id])
+            if rules_own_site(lead.site_id):
+                return None
         if kind == 'initial' and lead.notification_status == 'sent':
             return None
         if kind == 'reminder' and lead.stage != 'new':

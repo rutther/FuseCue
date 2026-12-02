@@ -84,7 +84,7 @@ export function createApiClient({ apiUrl, csrfToken, timeoutMs = 30000 }, fetche
       }).then(body=>{ requests.delete(key); return body; }).finally(()=>{ record.promise=null; });
       return record.promise;
     },
-    load: () => request(base, { method: "GET", headers: { Accept: "application/json" }, cache: "no-store" }),
+    load: (includeRelations = false) => request(includeRelations ? base + "?include=relations" : base, { method: "GET", headers: { Accept: "application/json" }, cache: "no-store" }),
     command(action, loop, values = {}) {
       const payload = { ...values, action, ...(loop ? { expectedVersion: loop.version } : {}) };
       const url = loop ? `${base}${encodeURIComponent(loop.id)}/` : base;

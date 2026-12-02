@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 1,
+  "menus": [
+    {
+      "id": 1,
+      "code": "header-en",
+      "name": "Vorntek",
+      "locale": "en",
+      "region": "header",
+      "sortOrder": 0,
+      "items": [
+        {
+          "id": 1,
+          "parentId": null,
+          "label": "Equipment",
+          "href": "/en/",
+          "routeId": null,
+          "sortOrder": 1,
+          "config": {}
+        },
+        {
+          "id": 2,
+          "parentId": null,
+          "label": "Planning a vision inspection station",
+          "href": "/en/guides/vision-inspection/",
+          "routeId": null,
+          "sortOrder": 2,
+          "config": {}
+        },
+        {
+          "id": 3,
+          "parentId": null,
+          "label": "Discuss your application",
+          "href": "/en/contact/",
+          "routeId": null,
+          "sortOrder": 3,
+          "config": {}
+        }
+      ]
+    },
+    {
+      "id": 2,
+      "code": "header-fr",
+      "name": "Vorntek",
+      "locale": "fr",
+      "region": "header",
+      "sortOrder": 0,
+      "items": [
+        {
+          "id": 1,
+          "parentId": null,
+          "label": "Équipements",
+          "href": "/fr/",
+          "routeId": null,
+          "sortOrder": 1,
+          "config": {}
+        },
+        {
+          "id": 2,
+          "parentId": null,
+          "label": "Préparer un poste de contrôle par vision",
+          "href": "/fr/guides/vision-inspection/",
+          "routeId": null,
+          "sortOrder": 2,
+          "config": {}
+        },
+        {
+          "id": 3,
+          "parentId": null,
+          "label": "Décrire votre projet",
+          "href": "/fr/contact/",
+          "routeId": null,
+          "sortOrder": 3,
+          "config": {}
+        }
+      ]
+    },
+    {
+      "id": 3,
+      "code": "header-ar",
+      "name": "Vorntek",
+      "locale": "ar",
+      "region": "header",
+      "sortOrder": 0,
+      "items": [
+        {
+          "id": 1,
+          "parentId": null,
+          "label": "المعدات",
+          "href": "/ar/",
+          "routeId": null,
+          "sortOrder": 1,
+          "config": {}
+        },
+        {
+          "id": 2,
+          "parentId": null,
+          "label": "تجهيز محطة للفحص البصري",
+          "href": "/ar/guides/vision-inspection/",
+          "routeId": null,
+          "sortOrder": 2,
+          "config": {}
+        },
+        {
+          "id": 3,
+          "parentId": null,
+          "label": "ناقش مشروعك",
+          "href": "/ar/contact/",
+          "routeId": null,
+          "sortOrder": 3,
+          "config": {}
+        }
+      ]
+    }
+  ]
+}

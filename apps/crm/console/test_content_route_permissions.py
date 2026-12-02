@@ -90,6 +90,7 @@ EXPECTED_CONTENT_ROUTE_CAPABILITIES = {
     'article_preview_file': frozenset(
         {CONTENT_READ, RELEASES_READ, RELEASES_PREVIEW_BUILD}
     ),
+    'article_isolated_file': frozenset({CONTENT_READ, RELEASES_READ, RELEASES_PREVIEW_BUILD}),
     'website_candidate_build': frozenset(
         {CONTENT_READ, RELEASES_READ, RELEASES_CANDIDATE_BUILD}
     ),
@@ -131,6 +132,7 @@ CONTENT_ROUTE_CASES = (
     ('release_build_preview', (), 'post'),
     ('article_release_preview', (), 'post'),
     ('article_preview_file', ('0' * 64, 'articles/index.html'), 'get'),
+    ('article_isolated_file', ('articles/index.html',), 'get'),
     ('website_candidate_build', (999_990,), 'post'),
     ('website_candidate_select', (999_989,), 'get'),
     ('website_candidate_deploy', (999_988,), 'get'),
@@ -151,7 +153,7 @@ class ContentRoutePolicyContractTests(SimpleTestCase):
         }
         self.assertEqual(normalized, EXPECTED_CONTENT_ROUTE_CAPABILITIES)
         self.assertEqual(set(normalized), set(CONTENT_VIEW_NAMES))
-        self.assertEqual(len(normalized), 31)
+        self.assertEqual(len(normalized), 32)
 
     def test_every_policy_entry_resolves_to_the_named_console_route(self):
         route_cases = {name: args for name, args, _method in CONTENT_ROUTE_CASES}

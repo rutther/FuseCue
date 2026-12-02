@@ -1,0 +1,12 @@
+<section class="cv-settings">
+  <header class="cv-group-heading"><div><h2>添加 WhatsApp 号码</h2><p>每个号码使用独立的收件记录与发送状态。</p></div><a class="button neutral" href="{% url 'conversations:accounts' site_id=workspace.pk %}">返回账号列表</a></header>
+  <section class="cv-settings-card">
+    <p class="cv-muted">保存后为草稿，不会立即收发消息。凭据加密保存，页面不会显示原值；配置正确性与实际平台收发需要分别核对。</p>
+    <form method="post" class="cv-config-form" data-channel-account>{% csrf_token %}{{ form.non_field_errors }}{{ form.idempotency_key }}
+      <div class="cv-form-grid">
+        {% for field in form.visible_fields %}<label>{{ field.label }}{{ field }}{% if field.help_text %}<small>{{ field.help_text }}</small>{% endif %}{{ field.errors }}</label>{% endfor %}
+      </div>
+      <button class="button primary" type="submit">保存账号草稿</button>
+    </form>
+  </section>
+</section>

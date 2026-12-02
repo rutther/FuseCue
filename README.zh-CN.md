@@ -1,5 +1,7 @@
 # Vorntek
 
+[安装可选插件](deploy/plugins/README.md) · [接入主机资源监控](deploy/host-monitor/README.md)
+
 面向工业 B2B 团队、可自行部署的网站与业务管理系统，包含 PostgreSQL、Docker Compose、
 可配置询盘、CRM、营销闭环、内容发布、账号权限及备份恢复工具。
 

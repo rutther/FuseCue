@@ -1,0 +1,7 @@
+{
+  "protocol": 1,
+  "source": "tools/service_deployer/control_protocol.py",
+  "target": "apps/crm/pluginhost/deployment_protocol.py",
+  "sha256": "c591c40071f45efd87460ad8850f5795faeebbc83fcc40045c48991be9663f2c",
+  "scope": "byte-identical stdlib-only transport; no engine/DB imports"
+}

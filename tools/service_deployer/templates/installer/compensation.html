@@ -1,0 +1,10 @@
+{% extends "installer/base.html" %}{% block head %}{% if state.pending %}<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}{% block content %}
+<a href="{{ back_url }}">返回原升级记录</a><div class="page-title"><h1>{{ state.label }}</h1><p>当前部署：{{ deployment_id }}</p></div>
+<div class="grid"><section class="paper"><h2>兼容代码恢复与收尾</h2><p{% if state.publication %} class="notice{% if state.publication.maintenance_pending %} warning{% endif %}"{% endif %} role="status">{{ state.explanation }}</p>
+{% if state.pending %}<p class="notice" role="status">页面每5秒更新。刷新只查进度，不会再次提交。</p>{% endif %}
+{% for action in state.actions %}<form method="post">{% csrf_token %}<input type="hidden" name="intent" value="{{ action.intent }}">
+<label class="backup-check"><input type="checkbox" name="confirmed" value="yes" required>{{ action.confirmation_label }}</label>
+<div class="actions"><button type="submit">{{ action.label }}</button></div></form>{% endfor %}
+{% if state.reason == 'authorization_required' %}<p><a href="{{ authority_url }}">管理升级维护授权</a></p>{% endif %}
+<details class="technical"><summary>查看关联任务</summary><dl><dt>原升级请求</dt><dd><code>{{ original_id }}</code></dd>{% if state.operation %}<dt>原恢复操作</dt><dd><code>{{ state.operation.id }}</code></dd>{% endif %}{% if state.grant %}<dt>最近恢复授权</dt><dd><code>{{ state.grant.id }}</code></dd>{% endif %}{% if state.cleanup %}<dt>最近收尾请求</dt><dd><code>{{ state.cleanup.id }}</code></dd>{% endif %}{% if state.publication %}<dt>已发布版本摘要</dt><dd><code>{{ state.publication.release_digest }}</code></dd>{% endif %}</dl></details></section>
+<aside class="paper"><h2>处理顺序</h2><ol><li>准备与原升级关联的恢复记录。</li><li>明确确认后，后台核对现场并恢复兼容版本。</li><li>核对发布记录、收尾结果及实际业务可用性。</li></ol><p class="backup-footnote">原失败记录继续保留。使用旧备份恢复数据属于另一项独立授权。</p></aside></div>{% endblock %}

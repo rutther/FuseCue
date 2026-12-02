@@ -1,0 +1,12 @@
+<section class="service-install">
+  <header class="si-heading"><div><h1>{{ backup.status_label }}</h1><p>{{ target.label }} · {{ target.instance_id }}</p></div><a href="">刷新状态</a></header>
+  <section class="si-paper" aria-labelledby="backup-summary"><h2 id="backup-summary">备份记录</h2>
+    {% if pending %}<p role="status">目标代理正在处理。刷新查看实际结果，不会重复提交。</p>{% endif %}
+    {% if resume_request %}<div class="si-notice" role="status">{{ resume_label }}{% if resume_request.status == 'failed' or resume_request.status == 'needs_recovery' %}。原任务已保留，请核对当前状态；不要创建另一份备份来替代。{% endif %}</div>{% endif %}
+    {% if backup.status == 'succeeded' %}<p>目标代理已确认备份完成并登记恢复凭据。这条完成记录不代表整库恢复或迁盘已经执行。</p>{% elif backup.status == 'needs_recovery' and not pending %}{% if backup.phase == 'capacity_wait' %}<div class="si-notice" role="alert">容量或存储检查未通过，本次未启动备份。请核对备份和临时位置的可用空间、文件节点、挂载及共享预留；条件恢复后，核对并继续原任务。</div>{% else %}<div class="si-notice" role="status">上次处理未取得确定结果。核对会检查原任务；只有确认它尚未启动时才继续，不自动重跑已启动的备份。</div>{% endif %}{% endif %}
+    <dl class="si-facts"><dt>当前状态</dt><dd>{{ backup.status_label }}</dd><dt>创建时间</dt><dd>{{ backup.created_label }}</dd><dt>最后更新</dt><dd>{{ backup.updated_label }}</dd></dl>
+    {% if can_resume %}<form method="post" action="{{ resume_url }}">{% csrf_token %}<input type="hidden" name="intent" value="{{ intent }}"><div class="si-check"><input id="confirm-original-backup" name="confirmed" value="yes" type="checkbox" required><label for="confirm-original-backup">确认核对原备份任务，并在尚未启动时继续。</label></div><div class="si-actions"><button class="button primary" type="submit">核对并继续原任务</button></div></form>{% endif %}
+    <details class="si-details"><summary>查看任务标识</summary><dl class="si-facts"><dt>安装实例</dt><dd><code>{{ installation_id }}</code></dd><dt>备份任务</dt><dd><code>{{ backup.id }}</code></dd><dt>恢复凭据</dt><dd><code>{{ backup.service_operation_id|default:'尚未登记' }}</code></dd>{% if resume_request %}<dt>本次核对请求</dt><dd><code>{{ resume_request.id }}</code></dd>{% endif %}</dl></details>
+    <div class="si-actions">{% if backup.status == 'succeeded' %}<a class="button primary" href="{% url 'console:system_service_restore_prepare' target_key=target.key backup_id=backup.id %}">还原到空目标</a>{% endif %}<a href="{% url 'console:system_service_restore_history' target_key=target.key %}">查看还原记录</a><a href="{{ history_url }}">返回备份记录</a></div>
+  </section>
+</section>

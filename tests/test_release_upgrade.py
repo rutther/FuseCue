@@ -51,7 +51,8 @@ class ReleaseUpgradeInputTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'manifest'):
             validate_migration_prefix(self.old,self.new)
 
-    def test_no_upgrade_or_downgrade_is_not_accepted_as_upgrade(self):
+    def test_code_only_upgrade_accepts_unchanged_schema_and_refuses_a_downgrade(self):
+        self.assertEqual(validate_migration_prefix(self.old,self.old),(1,0))
         with self.assertRaisesRegex(ValueError,'extend'):
             validate_migration_prefix(self.new,self.old)
 

@@ -1,0 +1,7 @@
+<section class="service-install">
+  <header class="si-heading"><div><h1>连接已有会话服务</h1><p>先选择要接入的站点，再核对服务地址、客户端和人员授权。</p></div><a href="{% url 'console:system_plugins' %}">返回插件管理</a></header>
+  <aside class="si-notice"><strong>已有服务无需重新安装</strong><p>连接保存在所选站点下；同一个站点可以连接多个服务。这里不会修改独立服务的数据库、渠道或运行状态。</p></aside>
+  {% if problem %}<section class="si-paper" role="status"><h2>需要先完成设置</h2><p>{{ problem }}</p><a class="button" href="{% url 'console:system_plugins' %}">打开插件管理</a></section>{% endif %}
+  {% for row in site_choices %}<article class="si-paper"><header class="si-heading"><div><h2>{{ row.site.name }}</h2><p>{{ row.site.base_url }}</p></div><span>已保存 {{ row.connection_count }} 个连接</span></header><div class="si-actions"><a class="button primary" href="{{ row.create_url }}">为此站点连接已有服务</a><a class="button" href="{{ row.connections_url }}">管理此站点连接</a></div></article>{% endfor %}
+  <p>本页只显示当前账号有权管理的已启用站点；已保存连接数不代表远程服务在线。只有业务 API 连接时，后台不会拥有远程服务器的安装或选盘权限。</p>
+</section>

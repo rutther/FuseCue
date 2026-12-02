@@ -6,8 +6,41 @@
   const reserved=new Set(['website','consent','client_event_id','form_started_at','measurement_context']);
   const labels={full_name:['Name','姓名'],email:['Email','邮箱'],phone:['Phone','电话'],
     company:['Company','公司'],country:['Country / region','国家或地区'],message:['Your request','咨询内容']};
-  const zh=()=>document.documentElement.lang.toLowerCase().startsWith('zh');
-  const copy=(en,cn)=>zh()?cn:en;
+  const languages = {
+    fr: {
+      Name:'Nom', Email:'E-mail', Phone:'Téléphone', Company:'Entreprise', 'Country / region':'Pays ou région', 'Your request':'Votre demande',
+      'Choose an option':'Choisissez une option', 'Loading form…':'Chargement du formulaire…', 'Submitting…':'Envoi en cours…',
+      'Provide an email or phone. Required fields are marked *.':'Indiquez un e-mail ou un téléphone. Les champs obligatoires sont marqués *.',
+      'The form could not be loaded. Retry loading before submitting.':'Le formulaire n’a pas pu être chargé. Réessayez avant de l’envoyer.',
+      'Check the required fields and formats.':'Vérifiez les champs obligatoires et leur format.',
+      'Provide an email address or phone number.':'Indiquez un e-mail ou un numéro de téléphone.',
+      'Already received; no duplicate was created.':'Votre demande a déjà été reçue.',
+      'Inquiry received.':'Votre demande a été reçue.',
+      'Too many attempts. Entries are preserved; try later.':'Trop de tentatives. Vos réponses sont conservées. Réessayez plus tard.',
+      'Please correct the submitted information. Entries are preserved.':'Vérifiez vos réponses. Vos saisies sont conservées.',
+      'Submission was not confirmed. Entries are preserved; retry the same request.':'L’envoi n’a pas été confirmé. Vos réponses sont conservées. Réessayez.'
+    },
+    ar: {
+      Name:'الاسم', Email:'البريد الإلكتروني', Phone:'الهاتف', Company:'الشركة', 'Country / region':'الدولة أو المنطقة', 'Your request':'طلبك',
+      'Choose an option':'اختر من القائمة', 'Loading form…':'جارٍ تحميل النموذج…', 'Submitting…':'جارٍ الإرسال…',
+      'Provide an email or phone. Required fields are marked *.':'أدخل بريدًا إلكترونيًا أو رقم هاتف. تشير النجمة * إلى الحقول المطلوبة.',
+      'The form could not be loaded. Retry loading before submitting.':'تعذر تحميل النموذج. أعد تحميله قبل الإرسال.',
+      'Check the required fields and formats.':'تحقق من الحقول المطلوبة وصيغة البيانات.',
+      'Provide an email address or phone number.':'أدخل بريدًا إلكترونيًا أو رقم هاتف.',
+      'Already received; no duplicate was created.':'سبق أن استلمنا طلبك.',
+      'Inquiry received.':'تم استلام طلبك.',
+      'Too many attempts. Entries are preserved; try later.':'محاولات كثيرة. تم الاحتفاظ بالبيانات، حاول لاحقًا.',
+      'Please correct the submitted information. Entries are preserved.':'صحح المعلومات المدخلة. تم الاحتفاظ بالبيانات.',
+      'Submission was not confirmed. Entries are preserved; retry the same request.':'لم يتم تأكيد الإرسال. تم الاحتفاظ بالبيانات، حاول مجددًا.'
+    }
+  };
+  const copy=(en,cn)=>{
+    const lang=document.documentElement.lang.toLowerCase().split('-')[0];
+    if(lang==='zh')return cn;
+    const required=en.endsWith(' *');
+    const result=languages[lang]?.[required?en.slice(0,-2):en];
+    return result ? result+(required?' *':'') : en;
+  };
   const localized=(node,en,cn)=>{
     node.dataset.en=en;node.dataset.zh=cn;node.textContent=copy(en,cn);return node;
   };
@@ -167,8 +200,9 @@
         if(error.message==='rate')setStatus('error','Too many attempts. Entries are preserved; try later.','提交较频繁，内容已保留，请稍后重试。');
         else if(error.validation){
           const detail=error.detail?' '+error.detail:'';
-          setStatus('error','Please correct the submitted information. Entries are preserved.'+detail,
-            '请修改提交的信息，已填写内容已保留。'+detail);
+          setStatus('error','Please correct the submitted information. Entries are preserved.',
+            '请修改提交的信息，已填写内容已保留。');
+          if(detail)status.append(document.createTextNode(detail));
           status.dataset.code=error.code;
         }else setStatus('error','Submission was not confirmed. Entries are preserved; retry the same request.','提交未确认成功，内容已保留，请重试同一次请求。');
       }finally{busy=false;submit.disabled=false;form.setAttribute('aria-busy','false');}

@@ -30,6 +30,8 @@ COPY --from=flow-builder /build/apps/crm/console/static/console/meta-help/ /app/
 COPY apps/website/ /app/website-source/
 COPY apps/website/ /srv/website/releases/bundled/
 COPY VERSION /app/VERSION
+COPY deploy/plugins/host-service.json /app/plugin-service.json
+RUN install -d -m 0700 -o 10001 -g 10001 /app/plugin-control
 RUN mkdir -p /app/staticfiles /app/.runtime/customer-exports /data/assets /data/crm-attachments /data/whatsapp-media \
     && printf '%s\n' '{"kind":"websiteServingStore","schemaVersion":1}' > /srv/website/owner.json \
     && ln -s releases/bundled /srv/website/current \

@@ -1,5 +1,24 @@
 # Changelog
 
+## [0.2.0-rc.8] — optional conversation services and host operations
+
+- Manage signed host plugins per deployment and enable them per site. Run the
+  conversation service on its own host and connect it through the CRM connector.
+- Inspect host CPU, memory, mounted filesystems and network activity from System.
+- Hand future lead alerts to per-site rules with an explicit operator command.
+  Schema migration 0048 captures submissions and redacts deleted lead content.
+
+## [0.2.0-rc.7] — inquiry routing by submission page
+
+- Open Marketing → Guided loops and switch between the list and relationship
+  graph. Select a page to inspect its form and the destinations configured for
+  a consented submission. A shared form can have different targets on different
+  pages. Destination IDs distinguish targets that share a display name.
+- Administrators can change a single submission page on an applied route.
+  The command checks the current revision, site catalogue and form before
+  creating a new revision. Existing submissions retain their captured routes.
+- Update the locked pyasn1 dependency to 0.6.5.
+
 ## [0.2.0-rc.6] — clean lead queue and cross-page selection
 
 - The lead queue now defaults to 50 records per page and exposes the page-size

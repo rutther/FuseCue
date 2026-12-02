@@ -6,6 +6,7 @@ from __future__ import annotations
 import argparse
 from dataclasses import asdict, dataclass
 import hashlib
+import os
 import json
 from pathlib import Path, PurePosixPath
 import re
@@ -35,13 +36,20 @@ CREDENTIAL_URL = re.compile(
 )
 RUNTIME_PREFIXES = ('apps/', 'deploy/', 'scripts/')
 RUNTIME_ROOT_FILES = {'compose.yaml', '.env.example'}
-PRODUCTION_MARKERS = {
-    'production domain': ('filline' + '.com').encode(),
-    'production project path': ('/opt/web/' + 'site-stack-v2').encode(),
-    'production IPv4 address': ('43.242.' + '200.69').encode(),
-    'private workspace path': ('F:' + '\\WorkSpace1').encode(),
-    'retired workstation path': ('E:' + '\\Qoder').encode(),
-}
+def deployment_markers():
+    """Load optional deployment identifiers from a private JSON file outside the repository."""
+    markers = {'production domain': ('legacy.' + 'example.invalid').encode()}
+    private_path = os.environ.get('VORNTEK_RELEASE_PRIVATE_MARKERS')
+    if private_path:
+        values = json.loads(Path(private_path).read_text(encoding='utf-8-sig'))
+        if not isinstance(values, dict) or not all(
+            isinstance(label, str) and isinstance(value, str) and value.strip()
+            for label, value in values.items()
+        ):
+            raise ValueError('Invalid private release marker file.')
+        markers.update({label: value.encode() for label, value in values.items()})
+    return markers
+
 
 
 @dataclass(frozen=True)
@@ -144,6 +152,7 @@ def audit_range(
     base_commit = _resolve(root, base)
     head_commit = _resolve(root, head)
     approvals = load_asset_approvals(asset_allowlist)
+    markers = deployment_markers()
     used_approvals = set()
     ancestor = subprocess.run(
         ['git', 'merge-base', '--is-ancestor', base_commit, head_commit],
@@ -237,7 +246,7 @@ def audit_range(
                     findings.add(AuditFinding('credential-bearing service URL', oid, path))
         for path in paths:
             if _is_runtime_input(path):
-                for label, marker in PRODUCTION_MARKERS.items():
+                for label, marker in markers.items():
                     if marker in payload:
                         findings.add(AuditFinding(label, oid, path))
 

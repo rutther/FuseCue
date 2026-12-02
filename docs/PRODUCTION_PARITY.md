@@ -7,7 +7,7 @@ not a claim that the public repository already matches every production screen.
 The ordered UTF-8 path list (one path per line, final newline) has SHA-256
 `07cf028699e3cc05220496b670881687669493e0003bd915b69eb2a612fe86a4`.
 
-The Hong Kong `filline.com` stack is the business reference. The former Hubei
+The reference production installation is the business reference. The former Hubei
 host is not a source or deployment target. No production data, credentials,
 host paths or regional research records may enter this repository.
 
@@ -100,18 +100,23 @@ See [`ARTICLE_DELIVERY.md`](ARTICLE_DELIVERY.md). The Markdown dependency is
 accepted only with the renderer and its security tests, never as unexplained
 lock-file drift.
 
-## PRIVATE EXCLUDE — source-specific research and retained evidence (45)
+## Reusable reference review (3)
+
+The public views and template display rows uploaded by the installing site's administrator. The review service applies decisions to that site's rows and checks record permissions. The public XLSX reader accepts administrator-selected workbooks and ships no reference workbooks, country-specific matching rules or historical rows.
 
 - `console/customer_reference_views.py`
+- `console/templates/console/v2/pages/customer_references.html`
+- `leads/customer_reference_review.py`
+
+## PRIVATE EXCLUDE — source-specific research and retained evidence (42)
+
 - `console/customer_research_evidence.py`
 - `console/templates/console/v2/pages/_research_evidence.html`
 - `console/templates/console/v2/pages/_source_import_evidence.html`
-- `console/templates/console/v2/pages/customer_references.html`
 - `console/test_emea_history_presentation.py`
 - `console/test_legacy_checklist_presentation.py`
 - `leads/central_asia_bundle.py`
 - `leads/central_asia_payloads.py`
-- `leads/customer_reference_review.py`
 - `leads/emea_auxiliary_evidence.py`
 - `leads/emea_call_checklist.py`
 - `leads/emea_history_bundle.py`

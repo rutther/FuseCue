@@ -26,5 +26,6 @@ class HealthEndpointTests(TestCase):
                 'service': 'vorntek-crm',
                 'version': release_version(),
                 'database': 'ok',
+                'plugins': {'ready': True, 'mode': 'normal', 'generation': None, 'manifest_sha256': None},
             },
         )

@@ -1,3 +1,5 @@
+import '@xyflow/react/dist/style.css';
+import './routing-canvas.css';
 import './hk7-baseline.css';
 import './runtime-dependencies.css';
 import React from 'react';

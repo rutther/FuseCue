@@ -1,6 +1,6 @@
 {
   "scope": "installed locked Python distributions; not license approval or image verification",
-  "requirements_lock_sha256": "f69b90c30bfa3768ec2e5121575ff0ea96994959a0bec9437e794336a9fd8439",
+  "requirements_lock_sha256": "8e87d9756b477d4517c3c974a747f7fa35e1523c7eee23a9ac0b03ea16f16d52",
   "packages": [
     {
       "name": "asgiref",
@@ -13,6 +13,20 @@
         {
           "path_in_dist_info": "licenses/LICENSE",
           "sha256": "b846415d1b514e9c1dff14a22deb906d794bc546ca6129f950a18cd091e2a669"
+        }
+      ]
+    },
+    {
+      "name": "Authlib",
+      "version": "1.9.3",
+      "license_metadata": "BSD-3-Clause",
+      "declared_license_files": [
+        "LICENSE"
+      ],
+      "license_file_evidence": [
+        {
+          "path_in_dist_info": "licenses/LICENSE",
+          "sha256": "8e1b48518de9c6cd00cb48c7fe5b8023fd90d5552ca12ebe7362a0df30ddbe45"
         }
       ]
     },
@@ -79,6 +93,18 @@
         {
           "path_in_dist_info": "licenses/LICENSE.BSD",
           "sha256": "602c4c7482de6479dd2e9793cda275e5e63d773dacd1eca689232ab7008fb4fb"
+        }
+      ]
+    },
+    {
+      "name": "defusedxml",
+      "version": "0.7.1",
+      "license_metadata": "PSFL",
+      "declared_license_files": [],
+      "license_file_evidence": [
+        {
+          "path_in_dist_info": "LICENSE",
+          "sha256": "b80ce9da8c42a1f91079627fbbe2bf27210ae108a0ffe5f077d5b08e076c24c8"
         }
       ]
     },
@@ -173,6 +199,20 @@
       ]
     },
     {
+      "name": "joserfc",
+      "version": "1.8.0",
+      "license_metadata": "BSD-3-Clause",
+      "declared_license_files": [
+        "LICENSE"
+      ],
+      "license_file_evidence": [
+        {
+          "path_in_dist_info": "licenses/LICENSE",
+          "sha256": "19ee1fafcc9ec4217fc32b8a651d820538c789cf4041cb4e46b4b176a5f2a9c8"
+        }
+      ]
+    },
+    {
       "name": "markdown-it-py",
       "version": "4.2.0",
       "license_metadata": "OSI Approved :: MIT License",
@@ -242,20 +282,6 @@
       ]
     },
     {
-      "name": "psycopg",
-      "version": "3.3.3",
-      "license_metadata": "LGPL-3.0-only",
-      "declared_license_files": [
-        "LICENSE.txt"
-      ],
-      "license_file_evidence": [
-        {
-          "path_in_dist_info": "licenses/LICENSE.txt",
-          "sha256": "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118"
-        }
-      ]
-    },
-    {
       "name": "psycopg-binary",
       "version": "3.3.3",
       "license_metadata": "LGPL-3.0-only",
@@ -270,8 +296,22 @@
       ]
     },
     {
+      "name": "psycopg",
+      "version": "3.3.3",
+      "license_metadata": "LGPL-3.0-only",
+      "declared_license_files": [
+        "LICENSE.txt"
+      ],
+      "license_file_evidence": [
+        {
+          "path_in_dist_info": "licenses/LICENSE.txt",
+          "sha256": "e3a994d82e644b03a792a930f574002658412f62407f5fee083f2555c5f23118"
+        }
+      ]
+    },
+    {
       "name": "pyasn1",
-      "version": "0.6.4",
+      "version": "0.6.5",
       "license_metadata": "BSD-2-Clause",
       "declared_license_files": [
         "LICENSE.rst"

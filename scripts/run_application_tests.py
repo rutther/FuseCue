@@ -40,11 +40,14 @@ def configure_compatibility_settings(settings):
     # Keep expensive password hashing in production and native acceptance;
     # repeated role/HTTP fixtures do not need production work-factor costs.
     settings.PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
+    settings.SITEOS_SERVICE_CONNECTOR_TEST = True
 
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('labels', nargs='*', help='Optional Django test labels; default is the whole suite.')
+    parser.add_argument('--tag', action='append', default=[], help='Run tests with this Django tag.')
+    parser.add_argument('--exclude-tag', action='append', default=[], help='Exclude tests with this Django tag.')
     args = parser.parse_args()
     if (CRM/'.env').exists():
         parser.error('Refusing to run with an application .env present.')
@@ -62,6 +65,7 @@ def main():
     })
     os.chdir(CRM)
     sys.path.insert(0, str(CRM))
+    sys.path.insert(0, str(ROOT/'plugins'/'siteos-conversations-connector'/'src'))
 
     def guarded(original):
         def call(sock, address, *extra):
@@ -86,7 +90,8 @@ def main():
         from django.test.utils import get_runner
         configure_compatibility_settings(settings)
         print('Synthetic SQLite suite; Python non-loopback sockets blocked; no real platform acceptance.', flush=True)
-        runner = get_runner(settings)(verbosity=1, interactive=False, keepdb=False)
+        runner = get_runner(settings)(verbosity=1, interactive=False, keepdb=False,
+                                      tags=args.tag, exclude_tags=args.exclude_tag)
         failures = runner.run_tests(args.labels or ['.'])
     return 1 if failures else 0
 

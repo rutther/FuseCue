@@ -12,6 +12,7 @@ from django.core.management.base import BaseCommand, CommandError
 from django.db import connection
 
 from siteos_admin.job_scheduler import jobs, tick
+from siteos_admin.scheduler_health import heartbeat_healthy
 
 
 LOCK_ID = 72304466189427712
@@ -28,12 +29,7 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         path = options['heartbeat']
         if options['healthcheck']:
-            try:
-                state = json.loads(path.read_text(encoding='utf-8'))
-                healthy = 0 <= time.time() - state['updated_at'] < 120 and state['state'] in {'running', 'paused'}
-            except (OSError, ValueError, KeyError, TypeError):
-                healthy = False
-            if not healthy:
+            if not heartbeat_healthy(path):
                 raise CommandError('Scheduler heartbeat missing, stale or stopped.')
             return
         if connection.vendor != 'postgresql':

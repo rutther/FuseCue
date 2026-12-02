@@ -54,7 +54,7 @@ identifiers are technical compatibility contracts, not public-facing branding.
 - Staged source and complete intended public history contain no real customers,
   credentials, private configuration, backups, runtime receipts or old screenshots.
 - Current application, JS, packaging, PostgreSQL, browser, container and recovery
-  checks pass. Old New Crown reports are not evidence for the Vorntek revision.
+  checks pass. Earlier deployment reports are not evidence for the Vorntek revision.
 - Both README flows work from clean source, then from the actual public clone.
 - Public repository/tag/image and deployed version correspond; record actual CI.
 - Do not declare completion while any required gate remains unverified.

@@ -1,0 +1,11 @@
+{% include 'service/auth/styles.html' %}
+<div class="auth-page"><div class="auth-heading"><div><h1>创建 API 客户端</h1><p>为一个具体系统建立连接身份，再指定授权能力和收件范围。</p></div><a href="{% url 'conversations:api_clients' site_id=workspace.pk %}">返回客户端列表</a></div>
+<nav class="auth-tabs" aria-label="客户端类型"><a href="?kind=delegated"{% if kind == 'delegated' %} aria-current="page"{% endif %}>人员委托 · 网站后台</a><a href="?kind=machine"{% if kind == 'machine' %} aria-current="page"{% endif %}>机器连接 · 自动读取</a></nav>
+<div class="auth-grid"><form class="paper" method="post">{% csrf_token %}{{ form.registration }}{{ form.kind }}
+{{ form.registration.errors }}{{ form.kind.errors }}
+<div class="auth-field">{{ form.name.label_tag }}{{ form.name }}{{ form.name.errors }}</div>
+{% if kind == 'delegated' %}<div class="auth-field">{{ form.redirect_uris.label_tag }}{{ form.redirect_uris }}{{ form.redirect_uris.errors }}<small>由目标系统提供，必须准确匹配。每行一个，最多五个。</small></div>{% else %}<input type="hidden" name="redirect_uris" value="">{{ form.redirect_uris.errors }}{% endif %}
+{% include 'service/auth/scopes.html' %}
+<div class="auth-footer"><button type="submit">创建并显示密钥</button><a href="{% url 'conversations:api_clients' site_id=workspace.pk %}">取消</a></div></form>
+<aside><section class="paper"><h2>{% if kind == 'machine' %}机器连接{% else %}人员委托{% endif %}</h2><p class="auth-help">{% if kind == 'machine' %}供服务器程序读取获准工作区、事件摘要和面板，不绑定某个销售人员，不开放会话写入。{% else %}网站后台中的人员需要先在会话服务登录并同意授权。使用标准授权码与 PKCE，不能用网站的用户编号冒充会话人员。{% endif %}</p><p class="auth-help">创建后需将客户端 ID 和本次显示的密钥安全保存到目标系统。此处不会保存可再次查看的明文密钥。</p></section><div class="auth-notice warning">客户端密钥仅创建成功时显示一次。忘记后需更换密钥并更新目标系统。</div></aside>
+</div></div>

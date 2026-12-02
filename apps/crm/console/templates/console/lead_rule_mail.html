@@ -1,0 +1,47 @@
+{% extends 'console/v2/base.html' %}{% load static %}
+{% block title %}邮件提醒 · {{ brand_name }}{% endblock %}
+{% block breadcrumb %}<span>系统</span><i data-lucide="chevron-right"></i><strong>邮件投递</strong>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'console/lead-rule-mail.css' %}?v=1">{% endblock %}
+{% block extra_scripts %}<script src="{% static 'console/lead-rule-mail.js' %}?v=1" defer></script>{% endblock %}
+{% block content %}
+<div class="mail-workspace">
+<header class="mw-heading"><h1>邮件提醒</h1></header>
+<section class="card mw-account"><span class="mw-symbol"><i data-lucide="mail"></i></span>
+<div class="mw-grow"><span class="mw-caption">发件邮箱</span><strong>{% if config.configured %}{{ config.from_email }}{% else %}尚未连接邮箱{% endif %}</strong></div>
+<span class="mw-status">{% if config.ready %}可发送业务邮件{% elif config.configured %}业务发件已关闭{% else %}需要发件账号与授权码{% endif %}</span>
+<a class="btn btn-outline-secondary btn-sm" href="?panel=account">设置邮箱</a>
+{% if config.configured %}<a class="btn btn-outline-secondary btn-sm" href="?panel=test">测试发件</a>{% else %}<button class="btn btn-outline-secondary btn-sm" disabled>测试发件</button>{% endif %}
+</section>
+<section class="card"><header class="mw-head"><div><h2>哪些情况发邮件</h2><p>选择触发条件，填写收件人、主题和正文。</p></div>
+<a class="btn btn-primary btn-sm" href="?panel=rule">添加规则</a></header>
+<div class="mw-scroll"><table class="table"><thead><tr><th>提醒事项</th><th>适用表单</th><th>通知谁</th><th>状态</th><th>操作</th></tr></thead><tbody>
+{% for r in rules %}<tr><td><strong>{{ r.name }}</strong><small>{% if r.kind == 'new' %}收到新线索时{% else %}提交 {{ r.delay_minutes }} 分钟后仍未跟进{% endif %}</small></td>
+<td>{{ r.form.name|default:"所有表单" }}</td><td>{{ r.recipients|default:"待填写"|linebreaksbr }}</td><td>{% if r.enabled %}已开启{% else %}已关闭{% endif %}</td>
+<td><a href="?panel=rule&amp;id={{ r.pk }}#preview">预览</a>　<a href="?panel=rule&amp;id={{ r.pk }}">设置</a></td></tr>{% endfor %}</tbody></table></div></section>
+<section class="card"><header class="mw-head"><div><h2>发送记录</h2><p>每位收件人一条记录。邮件服务接受后，最终收件情况以收件箱为准。</p></div>
+<form method="get"><label class="visually-hidden" for="record-kind">记录类型</label><select class="form-select form-select-sm" name="kind" id="record-kind"><option value="">全部邮件</option><option value="notice" {% if kind == 'notice' %}selected{% endif %}>业务提醒</option><option value="test" {% if kind == 'test' %}selected{% endif %}>测试邮件</option></select></form></header>
+{% if page.object_list %}<div class="mw-scroll"><table class="table"><thead><tr><th>时间</th><th>提醒事项</th><th>收件邮箱</th><th>结果</th><th>详情</th></tr></thead><tbody>
+{% for row in page %}<tr><td>{{ row.created_at|date:"m-d H:i" }}</td><td>{{ row.rule.name|default:"测试邮件" }}{% if row.submission_id %}<small>线索 #{{ row.submission_id }}</small>{% endif %}</td><td>{{ row.recipient }}</td><td>{{ row.label }}</td><td><a href="?panel=record&amp;id={{ row.pk }}">查看详情</a></td></tr>{% endfor %}
+</tbody></table></div>{% if page.paginator.num_pages > 1 %}<nav class="mw-head">{% if page.has_previous %}<a href="?page={{ page.previous_page_number }}&amp;kind={{ kind|urlencode }}">上一页</a>{% endif %}第 {{ page.number }} / {{ page.paginator.num_pages }} 页{% if page.has_next %}<a href="?page={{ page.next_page_number }}&amp;kind={{ kind|urlencode }}">下一页</a>{% endif %}</nav>{% endif %}
+{% else %}<p class="mw-empty">还没有发送记录。</p>{% endif %}</section>
+{% if rule_form or smtp or test or detail %}
+<dialog id="mail-dialog" aria-labelledby="mail-dialog-title"><form method="post">
+{% csrf_token %}<header class="mw-head"><h2 id="mail-dialog-title">{% if rule_form %}提醒规则{% elif smtp %}发件邮箱设置{% elif test %}发送测试邮件{% else %}发送详情{% endif %}</h2><a href="{{ home }}" aria-label="关闭" class="btn-close"></a></header>
+<div class="mail-fields">
+{% if rule_form %}
+{{ rule_form.non_field_errors }}{{ rule_form.revision }}
+{% for f in rule_form.visible_fields %}<label class="mail-field" data-field="{{ f.name }}">{{ f.label }}{{ f }}{{ f.errors }}</label>{% endfor %}
+<p class="mw-secondary">将字段插入主题或正文</p><div class="mail-tokens">{% for token in tokens %}<button type="button" data-token="{{ token }}" class="btn btn-outline-secondary btn-sm">{{ token }}</button>{% endfor %}</div>
+<details id="preview"><summary>预览邮件（示例数据）</summary><strong data-preview-subject></strong><pre data-preview-body></pre></details>
+{% elif smtp %}
+<p>填写已有企业邮箱的 SMTP 参数。可使用与网站不同域名的邮箱。</p>{{ smtp.non_field_errors }}
+{% for f in smtp %}{% if f.name != 'test_recipient' and f.name != 'clear_stored_config' %}<label class="mail-field">{{ f.label }}{{ f }}{{ f.errors }}</label>{% endif %}{% endfor %}
+{% if smtp.stored_settings or smtp.password_exists or smtp.vault_configuration_error %}<details><summary>清除已保存的发件设置</summary><label>{{ smtp.clear_stored_config }} 我确认清除后台保存的账号配置及授权码</label>{{ smtp.clear_stored_config.errors }}<button name="action" value="clear" class="btn btn-outline-danger btn-sm" formnovalidate>清除配置</button></details>{% endif %}
+{% elif test %}{{ test.ticket }}{{ test.non_field_errors }}<label class="mail-field">{{ test.recipient.label }}{{ test.recipient }}{{ test.recipient.errors }}</label>
+{% elif detail %}<p>{{ detail.recipient }} · {{ detail.label }}</p><p>{{ detail.reason }}</p><strong>{{ detail.subject }}</strong><pre>{{ detail.body }}</pre>
+{% if detail.submission_id %}<a href="/admin/sales/leads/{{ detail.submission_id }}/">打开线索 #{{ detail.submission_id }}</a>{% endif %}
+{% endif %}</div>
+<footer><a class="btn btn-outline-secondary" href="{{ home }}">{% if detail %}关闭{% else %}取消{% endif %}</a>
+{% if rule_form %}<button class="btn btn-primary" name="action" value="save_rule">保存规则</button>{% elif smtp %}<button class="btn btn-primary" name="action" value="save">保存设置</button>{% elif test %}<button class="btn btn-primary" name="action" value="send_test">发送测试邮件</button>{% endif %}</footer></form></dialog>
+{% endif %}
+</div>{% endblock %}

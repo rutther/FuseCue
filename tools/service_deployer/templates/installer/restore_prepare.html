@@ -1,0 +1,7 @@
+{% extends "installer/base.html" %}{% block content %}
+<a href="{{ backup_url }}">← 返回来源备份</a><div class="page-title"><h1>还原到空目标</h1><p>从已完成的备份建立隔离副本，核验后再决定启用与切换。</p></div>
+<div class="grid"><section class="paper"><h2>选择还原目标</h2>
+{% if supported %}<form method="post" action="{{ review_url }}">{% csrf_token %}<label for="restore-target">批准的空目标</label><select id="restore-target" name="target_id" required><option value="">请选择目标</option>{% for row in targets %}<option value="{{ row.id }}">{{ row.label }}</option>{% endfor %}</select><p class="backup-footnote">执行前会重新检查目标为空、挂载未变和容量可用。已有数据不会被覆盖或清理。</p><button type="submit">下一步：核对影响</button></form>
+{% else %}<div class="notice warning" role="status"><strong>还原条件尚未就绪</strong><br>当前没有可用的批准空目标，或来源与执行器尚不匹配。请由部署管理员核对空目标、批准有效期和发行版本；已有任务仍可查看。</div>{% endif %}
+<p class="backup-footnote"><a href="{{ history_url }}">查看已有还原记录</a></p></section>
+<aside class="paper"><h2>本次来源</h2><dl><dt>备份创建时间</dt><dd>{{ source.created_label }}</dd><dt>来源服务器</dt><dd>{{ operation.plan.instance_id }}</dd><dt>备份状态</dt><dd>加密备份已完成</dd></dl><p class="backup-footnote">新副本暂不启动会话服务和渠道发送，不改变原服务。</p></aside></div>{% endblock %}

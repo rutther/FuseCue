@@ -1,0 +1,53 @@
+{
+  "schema_version": 1,
+  "id": "siteos.conversations.connector",
+  "name": "会话服务连接",
+  "version": "0.1.0.dev6",
+  "host_api": ">=1.1.0,<2.0.0",
+  "requires": {},
+  "django_apps": [
+    "siteos_conversation_connector.apps.ConversationConnectorConfig"
+  ],
+  "capabilities": [],
+  "permissions": [
+    "connections.manage",
+    "connections.use",
+    "conversations.read",
+    "conversations.reply",
+    "conversations.assign",
+    "conversations.manage",
+    "conversations.admin",
+    "events.read",
+    "panels.read"
+  ],
+  "navigation": [
+    {
+      "key": "conversations",
+      "label": "会话",
+      "route": "plugin_admin:siteos.conversations.connector:inbox",
+      "icon": "messages-square"
+    },
+    {
+      "key": "conversations.inbox",
+      "label": "收件箱",
+      "route": "plugin_admin:siteos.conversations.connector:inbox",
+      "icon": "inbox"
+    },
+    {
+      "key": "conversations.connections",
+      "label": "服务连接",
+      "route": "plugin_admin:siteos.conversations.connector:connections",
+      "icon": "plug"
+    },
+    {
+      "key": "conversations.panel",
+      "label": "会话面板",
+      "route": "plugin_admin:siteos.conversations.connector:panel",
+      "icon": "chart-line"
+    }
+  ],
+  "data_schema": 1,
+  "compatible_data_schemas": [
+    1
+  ]
+}

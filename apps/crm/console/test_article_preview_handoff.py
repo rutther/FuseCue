@@ -33,6 +33,22 @@ class ArticlePreviewHandoffTests(FileLifecycleFixture, TestCase):
                                        SITEOS_ARTICLE_PUBLIC_ORIGIN='https://example.invalid')
         configured.enable(); self.addCleanup(configured.disable)
 
+    def test_isolated_preview_serves_selected_version_and_preserves_it_on_stale_edits(self):
+        url = reverse('console:article_release_preview')
+        built = self.client.post(url, {'workspace': '1'})
+        preview = built.context['article_preview_result']
+        artifact = next(name for name in preview['files'] if name.endswith('synthetic-guide/index.html'))
+        reader = reverse('console:article_isolated_file', kwargs={'artifact': artifact})
+        self.assertEqual(self.client.get(reader).status_code, 404)
+        action = {'record': preview['recordId'], 'expected': '', 'action': 'activateIsolated'}
+        self.assertRedirects(self.client.post(url, action), url)
+        rendered = self.client.get(reader)
+        self.assertContains(rendered, 'SYNTHETIC FIRST')
+        self.assertEqual(rendered['X-Article-Version'], preview['version'])
+        action.update(expected='stale', action='rollbackIsolated')
+        self.assertContains(self.client.post(url, action, follow=True), '切换失败')
+        self.assertEqual(self.client.get(reader)['X-Article-Version'], preview['version'])
+
     def test_release_entry_opens_explicit_preview_workflow_without_writing(self):
         before = Release.objects.count()
         response = self.client.get(reverse('console:releases'))

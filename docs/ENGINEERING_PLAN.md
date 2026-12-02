@@ -7,7 +7,7 @@ sequence and acceptance gates.
 
 ## Evidence baseline
 
-- Business reference: the Hong Kong `filline.com` stack. The former Hubei host is
+- Business reference: the reference production installation. The former Hubei host is
   not part of the current architecture and is not a deployment target.
 - Production-corresponding CRM source: local commit `7ed9c56`. A read-only
   comparison found its 426 tracked files semantically aligned with the Hong Kong

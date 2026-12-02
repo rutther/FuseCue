@@ -21,6 +21,7 @@ x-crm: &crm
     SITEOS_ADMIN_PUBLIC_URL: ${NEWCROWN_SITE_URL:-http://localhost:8088}/admin
     NEWCROWN_SITE_URL: ${NEWCROWN_SITE_URL:-http://localhost:8088}
     SITEOS_ADMIN_STATIC_ROOT: /app/staticfiles
+    SITEOS_PLUGIN_TRUST_ROOTS_FILE: /etc/vorntek/plugin-publishers.json
     SITEOS_ARTICLE_PREVIEW_ROOT: /app/.runtime/article-previews
     SITEOS_ARTICLE_PREVIEW_ASSET_ROOT: /app/website-source
     SITEOS_ARTICLE_RELEASE_ROOT: /app/.runtime/article-releases
@@ -46,6 +47,7 @@ x-crm: &crm
     - crm_static:/app/staticfiles
     - crm_runtime:/app/.runtime
     - crm_files:/data
+    - ${VORNTEK_PLUGIN_PUBLISHERS:-./deploy/plugins/publishers.json}:/etc/vorntek/plugin-publishers.json:ro
   read_only: true
   tmpfs: [/tmp]
   security_opt: [no-new-privileges:true]
@@ -151,6 +153,7 @@ services:
       - crm_runtime:/app/.runtime
       - crm_files:/data
       - website_runtime:/srv/website
+      - ${VORNTEK_PLUGIN_PUBLISHERS:-./deploy/plugins/publishers.json}:/etc/vorntek/plugin-publishers.json:ro
     depends_on:
       initialize:
         condition: service_completed_successfully
@@ -178,11 +181,12 @@ services:
       - crm_runtime:/app/.runtime
       - crm_files:/data
       - website_runtime:/srv/website:ro
+      - ${VORNTEK_PLUGIN_PUBLISHERS:-./deploy/plugins/publishers.json}:/etc/vorntek/plugin-publishers.json:ro
     depends_on:
       crm:
         condition: service_healthy
     healthcheck:
-      test: [CMD, python, manage.py, run_scheduled_tasks, --healthcheck]
+      test: [CMD, python, -m, siteos_admin.scheduler_health]
       interval: 30s
       timeout: 10s
       start_period: 30s

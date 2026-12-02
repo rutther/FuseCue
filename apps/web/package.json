@@ -1,0 +1,16 @@
+{
+  "name": "vorntek-release-website",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=22.23.4"
+  },
+  "scripts": {
+    "build": "astro build",
+    "stage": "node scripts/stage-pages.mjs",
+    "dev": "astro dev"
+  },
+  "dependencies": {
+    "astro": "7.4.14"
+  }
+}

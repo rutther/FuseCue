@@ -5,6 +5,7 @@ import re
 import subprocess
 import unittest
 
+from scripts.audit_release_history import deployment_markers
 from scripts.git_test_context import requires_git_checkout
 
 
@@ -86,7 +87,13 @@ class PublicReleaseInputTests(unittest.TestCase):
         ledger = (ROOT/'docs/PRODUCTION_PARITY.md').read_text(encoding='utf-8')
         section = ledger.split('## PRIVATE EXCLUDE', 1)[1].split('\n## ', 1)[0]
         excluded = re.findall(r'^- `([^`]+)`$', section, flags=re.MULTILINE)
-        self.assertEqual(len(excluded), 45)
+        self.assertEqual(len(excluded), 42)
+        generic = ledger.split('## Reusable reference review (3)', 1)[1].split('\n## ', 1)[0]
+        reusable = set(re.findall(r'^- `([^`]+)`$', generic, flags=re.MULTILINE))
+        self.assertEqual(reusable, {'console/customer_reference_views.py',
+                         'console/templates/console/v2/pages/customer_references.html',
+                         'leads/customer_reference_review.py'})
+        self.assertFalse(reusable.intersection(excluded))
         tracked = set(self.tracked_paths())
 
         for relative in excluded:
@@ -151,13 +158,7 @@ class PublicReleaseInputTests(unittest.TestCase):
     def test_deployable_source_has_no_known_production_identifiers(self):
         runtime_prefixes = ('apps/', 'deploy/', 'scripts/')
         runtime_root_files = {'compose.yaml', '.env.example'}
-        markers = {
-            'production domain': 'filline' + '.com',
-            'production project path': '/opt/web/' + 'site-stack-v2',
-            'production IPv4 address': '43.242.' + '200.69',
-            'private workspace path': 'F:' + '\\WorkSpace1',
-            'retired workstation path': 'E:' + '\\Qoder',
-        }
+        markers = {label: value.decode() for label, value in deployment_markers().items()}
 
         for name in self.tracked_paths():
             if not name.startswith(runtime_prefixes) and name not in runtime_root_files:
@@ -206,7 +207,10 @@ class PublicReleaseInputTests(unittest.TestCase):
         manifest = json.loads((ROOT/'docs/review/python-dependencies-linux.json').read_text(encoding='utf-8'))
         current_lock = hashlib.sha256((ROOT/'apps/crm/requirements.lock').read_bytes()).hexdigest()
         self.assertRegex(manifest['requirements_lock_sha256'], r'^[a-f0-9]{64}$')
-        self.assertNotEqual(manifest['requirements_lock_sha256'], current_lock)
+        self.assertEqual(manifest['requirements_lock_sha256'], current_lock)
+        packages = dict(line.split('==', 1) for line in (ROOT/'apps/crm/requirements.lock').read_text().splitlines()
+                        if line and not line.startswith('#'))
+        self.assertEqual({p['name']: p['version'] for p in manifest['packages']}, packages)
         self.assertRegex(manifest['image_id'], r'^sha256:[a-f0-9]{64}$')
         for package in manifest['packages']:
             self.assertTrue(package['license_file_evidence'])

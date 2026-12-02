@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ page_payload.title }} - 企业网站控制台</title>
+    <title>{{ page_payload.title }} - {{ console_brand.browser_title }}</title>
     <link rel="stylesheet" href="{% static 'console/admin-shell.css' %}?v=20260831a">
     <link rel="stylesheet" href="{% static 'console/primary-navigation.css' %}?v=20261020-unified1">
     {% if extra_stylesheets %}
@@ -13,6 +13,9 @@
         {% endfor %}
     {% endif %}
 <link rel="stylesheet" href="{% static 'console/vorntek-brand.css' %}">
+    {% for stylesheet in plugin_stylesheets %}
+        <link rel="stylesheet" href="{{ stylesheet }}">
+    {% endfor %}
 </head>
 <body class="admin-body">
     <a class="admin-skip-link" href="#main-content">跳到主要内容</a>
@@ -128,6 +131,9 @@
     <script src="{% static 'console/lucide.min.js' %}?v=20260829d" defer></script>
     <script src="{% static 'console/admin-shell.js' %}?v=20260830g" defer></script>
     <script src="{% static 'console/primary-navigation.js' %}?v=20261020-unified1" defer></script>
+    {% for script_url in plugin_scripts %}
+        <script src="{{ script_url }}" defer></script>
+    {% endfor %}
     {% if extra_scripts %}
         {% for script in extra_scripts %}
             <script src="{% static script %}?v=20260912a" defer></script>

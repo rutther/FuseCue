@@ -1,0 +1,713 @@
+{
+  "schemaVersion": 1,
+  "freePages": [
+    {
+      "id": 1,
+      "route": {
+        "id": 1,
+        "locale": "en",
+        "path": "/en/",
+        "routeType": "free_page",
+        "status": "published",
+        "title": "Modular equipment for production teams",
+        "metaDescription": "Explore six workstations for inspection, measurement, assembly and traceability.",
+        "canonicalUrl": "",
+        "ogTitle": "Modular equipment for production teams",
+        "ogDescription": "Explore six workstations for inspection, measurement, assembly and traceability.",
+        "ogImageUrl": "",
+        "robots": "noindex,nofollow",
+        "publishedAt": null
+      },
+      "templateKey": "home",
+      "title": "Modular equipment for production teams",
+      "summary": "Explore six workstations for inspection, measurement, assembly and traceability.",
+      "hero": {},
+      "body": {
+        "sections": []
+      },
+      "config": {
+        "image": "/assets/vorntek/industrial-hero.png"
+      }
+    },
+    {
+      "id": 2,
+      "route": {
+        "id": 2,
+        "locale": "en",
+        "path": "/en/contact/",
+        "routeType": "free_page",
+        "status": "published",
+        "title": "Discuss your application",
+        "metaDescription": "Describe your part, throughput and acceptance criteria. Use fictional contact details on this demonstration site.",
+        "canonicalUrl": "",
+        "ogTitle": "Discuss your application",
+        "ogDescription": "Describe your part, throughput and acceptance criteria. Use fictional contact details on this demonstration site.",
+        "ogImageUrl": "",
+        "robots": "noindex,nofollow",
+        "publishedAt": null
+      },
+      "templateKey": "contact",
+      "title": "Discuss your application",
+      "summary": "Describe your part, throughput and acceptance criteria. Use fictional contact details on this demonstration site.",
+      "hero": {},
+      "body": {
+        "sections": []
+      },
+      "config": {
+        "formCode": "project-inquiry"
+      }
+    },
+    {
+      "id": 3,
+      "route": {
+        "id": 3,
+        "locale": "en",
+        "path": "/en/equipment/inspect/",
+        "routeType": "free_page",
+        "status": "published",
+        "title": "Vision inspection station",
+        "metaDescription": "Check surface features and sort rejected parts.",
+        "canonicalUrl": "",
+        "ogTitle": "Vision inspection station",
+        "ogDescription": "Check surface features and sort rejected parts.",
+        "ogImageUrl": "",
+        "robots": "noindex,nofollow",
+        "publishedAt": null
+      },
+      "templateKey": "product",
+      "title": "Vision inspection station",
+      "summary": "Check surface features and sort rejected parts.",
+      "hero": {},
+      "body": {
+        "sections": []
+      },
+      "config": {
+        "image": "/assets/vorntek/inspect.png",
+        "slotCode": "product_inspect",
+        "model": "/assets/vorntek/models/inspect.glb"
+      }
+    },
+    {
+      "id": 4,
+      "route": {
+        "id": 4,
+        "locale": "en",
+        "path": "/en/equipment/measure/",
+        "routeType": "free_page",
+        "status": "published",
+        "title": "Dimensional measurement bench",
+        "metaDescription": "Measure reference dimensions before the next operation.",
+        "canonicalUrl": "",
+        "ogTitle": "Dimensional measurement bench",
+        "ogDescription": "Measure reference dimensions before the next operation.",
+        "ogImageUrl": "",
+        "robots": "noindex,nofollow",
+        "publishedAt": null
+      },
+      "templateKey": "product",
+      "title": "Dimensional measurement bench",
+      "summary": "Measure reference dimensions before the next operation.",
+      "hero": {},
+      "body": {
+        "sections": []
+      },
+      "config": {
+        "image": "/assets/vorntek/measure.png",
+        "slotCode": "product_measure",
+        "model": "/assets/vorntek/models/measure.glb"
+      }
+    },
+    {
+      "id": 5,
+      "route": {
+        "id": 5,
+        "locale": "en",
+        "path": "/en/equipment/assemble/",
+        "routeType": "free_page",
+        "status": "published",
+        "title": "Modular assembly workstation",
+        "metaDescription": "Arrange tools and fixtures for repeatable manual assembly.",
+        "canonicalUrl": "",
+        "ogTitle": "Modular assembly workstation",
+        "ogDescription": "Arrange tools and fixtures for repeatable manual assembly.",
+        "ogImageUrl": "",
+        "robots": "noindex,nofollow",
+        "publishedAt": null
+      },
+      "templateKey": "product",
+      "title": "Modular assembly workstation",
+      "summary": "Arrange tools and fixtures for repeatable manual assembly.",
+      "hero": {},
+      "body": {
+        "sections": []
+      },
+      "config": {
+        "image": "/assets/vorntek/assemble.png",
+        "slotCode": "product_assemble",
+        "model": "/assets/vorntek/models/assemble.glb"
+      }
+    },
+    {
+      "id": 6,
+      "route": {
+        "id": 6,
+        "locale": "en",
+        "path": "/en/equipment/convey/",
+        "routeType": "free_page",
+        "status": "published",
+        "title": "Roller transfer module",
+        "metaDescription": "Transfer carriers between workstations.",
+        "canonicalUrl": "",
+        "ogTitle": "Roller transfer module",
+        "ogDescription": "Transfer carriers between workstations.",
+        "ogImageUrl": "",
+        "robots": "noindex,nofollow",
+        "publishedAt": null
+      },
+      "templateKey": "product",
+      "title": "Roller transfer module",
+      "summary": "Transfer carriers between workstations.",
+      "hero": {},
+      "body": {
+        "sections": []
+      },
+      "config": {
+        "image": "/assets/vorntek/convey.png",
+        "slotCode": "product_convey",
+        "model": "/assets/vorntek/models/convey.glb"
+      }
+    },
+    {
+      "id": 7,
+      "route": {
+        "id": 7,
+        "locale": "en",
+        "path": "/en/equipment/mark/",
+        "routeType": "free_page",
+        "status": "published",
+        "title": "Part identification station",
+        "metaDescription": "Mark parts and verify readable identifiers.",
+        "canonicalUrl": "",
+        "ogTitle": "Part identification station",
+        "ogDescription": "Mark parts and verify readable identifiers.",
+        "ogImageUrl": "",
+        "robots": "noindex,nofollow",
+        "publishedAt": null
+      },
+      "templateKey": "product",
+      "title": "Part identification station",
+      "summary": "Mark parts and verify readable identifiers.",
+      "hero": {},
+      "body": {
+        "sections": []
+      },
+      "config": {
+        "image": "/assets/vorntek/mark.png",
+        "slotCode": "product_mark",
+        "model": "/assets/vorntek/models/mark.glb"
+      }
+    },
+    {
+      "id": 8,
+      "route": {
+        "id": 8,
+        "locale": "en",
+        "path": "/en/equipment/connect/",
+        "routeType": "free_page",
+        "status": "published",
+        "title": "Data acquisition unit",
+        "metaDescription": "Collect equipment signals for production records.",
+        "canonicalUrl": "",
+        "ogTitle": "Data acquisition unit",
+        "ogDescription": "Collect equipment signals for production records.",
+        "ogImageUrl": "",
+        "robots": "noindex,nofollow",
+        "publishedAt": null
+      },
+      "templateKey": "product",
+      "title": "Data acquisition unit",
+      "summary": "Collect equipment signals for production records.",
+      "hero": {},
+      "body": {
+        "sections": []
+      },
+      "config": {
+        "image": "/assets/vorntek/connect.png",
+        "slotCode": "product_connect",
+        "model": "/assets/vorntek/models/connect.glb"
+      }
+    },
+    {
+      "id": 10,
+      "route": {
+        "id": 10,
+        "locale": "fr",
+        "path": "/fr/",
+        "routeType": "free_page",
+        "status": "published",
+        "title": "Équipements modulaires pour les ateliers",
+        "metaDescription": "Six équipements pour contrôler, mesurer, assembler et suivre vos pièces en production.",
+        "canonicalUrl": "",
+        "ogTitle": "Équipements modulaires pour les ateliers",
+        "ogDescription": "Six équipements pour contrôler, mesurer, assembler et suivre vos pièces en production.",
+        "ogImageUrl": "",
+        "robots": "noindex,nofollow",
+        "publishedAt": null
+      },
+      "templateKey": "home",
+      "title": "Équipements modulaires pour les ateliers",
+      "summary": "Six équipements pour contrôler, mesurer, assembler et suivre vos pièces en production.",
+      "hero": {},
+      "body": {
+        "sections": []
+      },
+      "config": {
+        "image": "/assets/vorntek/industrial-hero.png"
+      }
+    },
+    {
+      "id": 11,
+      "route": {
+        "id": 11,
+        "locale": "fr",
+        "path": "/fr/contact/",
+        "routeType": "free_page",
+        "status": "published",
+        "title": "Décrire votre projet",
+        "metaDescription": "Précisez la pièce, la cadence et les critères de réception. Sur ce site de démonstration, utilisez des coordonnées fictives.",
+        "canonicalUrl": "",
+        "ogTitle": "Décrire votre projet",
+        "ogDescription": "Précisez la pièce, la cadence et les critères de réception. Sur ce site de démonstration, utilisez des coordonnées fictives.",
+        "ogImageUrl": "",
+        "robots": "noindex,nofollow",
+        "publishedAt": null
+      },
+      "templateKey": "contact",
+      "title": "Décrire votre projet",
+      "summary": "Précisez la pièce, la cadence et les critères de réception. Sur ce site de démonstration, utilisez des coordonnées fictives.",
+      "hero": {},
+      "body": {
+        "sections": []
+      },
+      "config": {
+        "formCode": "project-inquiry"
+      }
+    },
+    {
+      "id": 12,
+      "route": {
+        "id": 12,
+        "locale": "fr",
+        "path": "/fr/equipment/inspect/",
+        "routeType": "free_page",
+        "status": "published",
+        "title": "Poste de contrôle par vision",
+        "metaDescription": "Contrôle de surface et tri des pièces rejetées.",
+        "canonicalUrl": "",
+        "ogTitle": "Poste de contrôle par vision",
+        "ogDescription": "Contrôle de surface et tri des pièces rejetées.",
+        "ogImageUrl": "",
+        "robots": "noindex,nofollow",
+        "publishedAt": null
+      },
+      "templateKey": "product",
+      "title": "Poste de contrôle par vision",
+      "summary": "Contrôle de surface et tri des pièces rejetées.",
+      "hero": {},
+      "body": {
+        "sections": []
+      },
+      "config": {
+        "image": "/assets/vorntek/inspect.png",
+        "slotCode": "product_inspect",
+        "model": "/assets/vorntek/models/inspect.glb"
+      }
+    },
+    {
+      "id": 13,
+      "route": {
+        "id": 13,
+        "locale": "fr",
+        "path": "/fr/equipment/measure/",
+        "routeType": "free_page",
+        "status": "published",
+        "title": "Banc de contrôle dimensionnel",
+        "metaDescription": "Mesure des cotes de référence avant l’opération suivante.",
+        "canonicalUrl": "",
+        "ogTitle": "Banc de contrôle dimensionnel",
+        "ogDescription": "Mesure des cotes de référence avant l’opération suivante.",
+        "ogImageUrl": "",
+        "robots": "noindex,nofollow",
+        "publishedAt": null
+      },
+      "templateKey": "product",
+      "title": "Banc de contrôle dimensionnel",
+      "summary": "Mesure des cotes de référence avant l’opération suivante.",
+      "hero": {},
+      "body": {
+        "sections": []
+      },
+      "config": {
+        "image": "/assets/vorntek/measure.png",
+        "slotCode": "product_measure",
+        "model": "/assets/vorntek/models/measure.glb"
+      }
+    },
+    {
+      "id": 14,
+      "route": {
+        "id": 14,
+        "locale": "fr",
+        "path": "/fr/equipment/assemble/",
+        "routeType": "free_page",
+        "status": "published",
+        "title": "Poste d’assemblage modulaire",
+        "metaDescription": "Organisation des outils et gabarits pour un assemblage répétable.",
+        "canonicalUrl": "",
+        "ogTitle": "Poste d’assemblage modulaire",
+        "ogDescription": "Organisation des outils et gabarits pour un assemblage répétable.",
+        "ogImageUrl": "",
+        "robots": "noindex,nofollow",
+        "publishedAt": null
+      },
+      "templateKey": "product",
+      "title": "Poste d’assemblage modulaire",
+      "summary": "Organisation des outils et gabarits pour un assemblage répétable.",
+      "hero": {},
+      "body": {
+        "sections": []
+      },
+      "config": {
+        "image": "/assets/vorntek/assemble.png",
+        "slotCode": "product_assemble",
+        "model": "/assets/vorntek/models/assemble.glb"
+      }
+    },
+    {
+      "id": 15,
+      "route": {
+        "id": 15,
+        "locale": "fr",
+        "path": "/fr/equipment/convey/",
+        "routeType": "free_page",
+        "status": "published",
+        "title": "Module de transfert à rouleaux",
+        "metaDescription": "Transfert des porte-pièces entre les postes.",
+        "canonicalUrl": "",
+        "ogTitle": "Module de transfert à rouleaux",
+        "ogDescription": "Transfert des porte-pièces entre les postes.",
+        "ogImageUrl": "",
+        "robots": "noindex,nofollow",
+        "publishedAt": null
+      },
+      "templateKey": "product",
+      "title": "Module de transfert à rouleaux",
+      "summary": "Transfert des porte-pièces entre les postes.",
+      "hero": {},
+      "body": {
+        "sections": []
+      },
+      "config": {
+        "image": "/assets/vorntek/convey.png",
+        "slotCode": "product_convey",
+        "model": "/assets/vorntek/models/convey.glb"
+      }
+    },
+    {
+      "id": 16,
+      "route": {
+        "id": 16,
+        "locale": "fr",
+        "path": "/fr/equipment/mark/",
+        "routeType": "free_page",
+        "status": "published",
+        "title": "Poste de marquage des pièces",
+        "metaDescription": "Marquage des pièces et vérification de la lisibilité des codes.",
+        "canonicalUrl": "",
+        "ogTitle": "Poste de marquage des pièces",
+        "ogDescription": "Marquage des pièces et vérification de la lisibilité des codes.",
+        "ogImageUrl": "",
+        "robots": "noindex,nofollow",
+        "publishedAt": null
+      },
+      "templateKey": "product",
+      "title": "Poste de marquage des pièces",
+      "summary": "Marquage des pièces et vérification de la lisibilité des codes.",
+      "hero": {},
+      "body": {
+        "sections": []
+      },
+      "config": {
+        "image": "/assets/vorntek/mark.png",
+        "slotCode": "product_mark",
+        "model": "/assets/vorntek/models/mark.glb"
+      }
+    },
+    {
+      "id": 17,
+      "route": {
+        "id": 17,
+        "locale": "fr",
+        "path": "/fr/equipment/connect/",
+        "routeType": "free_page",
+        "status": "published",
+        "title": "Unité d’acquisition de données",
+        "metaDescription": "Collecte des signaux des machines pour le suivi de production.",
+        "canonicalUrl": "",
+        "ogTitle": "Unité d’acquisition de données",
+        "ogDescription": "Collecte des signaux des machines pour le suivi de production.",
+        "ogImageUrl": "",
+        "robots": "noindex,nofollow",
+        "publishedAt": null
+      },
+      "templateKey": "product",
+      "title": "Unité d’acquisition de données",
+      "summary": "Collecte des signaux des machines pour le suivi de production.",
+      "hero": {},
+      "body": {
+        "sections": []
+      },
+      "config": {
+        "image": "/assets/vorntek/connect.png",
+        "slotCode": "product_connect",
+        "model": "/assets/vorntek/models/connect.glb"
+      }
+    },
+    {
+      "id": 19,
+      "route": {
+        "id": 19,
+        "locale": "ar",
+        "path": "/ar/",
+        "routeType": "free_page",
+        "status": "published",
+        "title": "معدات معيارية لخطوط الإنتاج",
+        "metaDescription": "ست محطات لفحص القطع وقياسها وتجميعها وتتبعها أثناء الإنتاج.",
+        "canonicalUrl": "",
+        "ogTitle": "معدات معيارية لخطوط الإنتاج",
+        "ogDescription": "ست محطات لفحص القطع وقياسها وتجميعها وتتبعها أثناء الإنتاج.",
+        "ogImageUrl": "",
+        "robots": "noindex,nofollow",
+        "publishedAt": null
+      },
+      "templateKey": "home",
+      "title": "معدات معيارية لخطوط الإنتاج",
+      "summary": "ست محطات لفحص القطع وقياسها وتجميعها وتتبعها أثناء الإنتاج.",
+      "hero": {},
+      "body": {
+        "sections": []
+      },
+      "config": {
+        "image": "/assets/vorntek/industrial-hero.png"
+      }
+    },
+    {
+      "id": 20,
+      "route": {
+        "id": 20,
+        "locale": "ar",
+        "path": "/ar/contact/",
+        "routeType": "free_page",
+        "status": "published",
+        "title": "ناقش مشروعك",
+        "metaDescription": "صف القطعة ومعدل الإنتاج ومعايير القبول. يرجى استخدام بيانات اتصال افتراضية في هذا الموقع التجريبي.",
+        "canonicalUrl": "",
+        "ogTitle": "ناقش مشروعك",
+        "ogDescription": "صف القطعة ومعدل الإنتاج ومعايير القبول. يرجى استخدام بيانات اتصال افتراضية في هذا الموقع التجريبي.",
+        "ogImageUrl": "",
+        "robots": "noindex,nofollow",
+        "publishedAt": null
+      },
+      "templateKey": "contact",
+      "title": "ناقش مشروعك",
+      "summary": "صف القطعة ومعدل الإنتاج ومعايير القبول. يرجى استخدام بيانات اتصال افتراضية في هذا الموقع التجريبي.",
+      "hero": {},
+      "body": {
+        "sections": []
+      },
+      "config": {
+        "formCode": "project-inquiry"
+      }
+    },
+    {
+      "id": 21,
+      "route": {
+        "id": 21,
+        "locale": "ar",
+        "path": "/ar/equipment/inspect/",
+        "routeType": "free_page",
+        "status": "published",
+        "title": "محطة فحص بصري",
+        "metaDescription": "تفحص سطح القطع وتفرز القطع المعيبة.",
+        "canonicalUrl": "",
+        "ogTitle": "محطة فحص بصري",
+        "ogDescription": "تفحص سطح القطع وتفرز القطع المعيبة.",
+        "ogImageUrl": "",
+        "robots": "noindex,nofollow",
+        "publishedAt": null
+      },
+      "templateKey": "product",
+      "title": "محطة فحص بصري",
+      "summary": "تفحص سطح القطع وتفرز القطع المعيبة.",
+      "hero": {},
+      "body": {
+        "sections": []
+      },
+      "config": {
+        "image": "/assets/vorntek/inspect.png",
+        "slotCode": "product_inspect",
+        "model": "/assets/vorntek/models/inspect.glb"
+      }
+    },
+    {
+      "id": 22,
+      "route": {
+        "id": 22,
+        "locale": "ar",
+        "path": "/ar/equipment/measure/",
+        "routeType": "free_page",
+        "status": "published",
+        "title": "منضدة قياس الأبعاد",
+        "metaDescription": "تقيس الأبعاد المرجعية قبل الانتقال إلى العملية التالية.",
+        "canonicalUrl": "",
+        "ogTitle": "منضدة قياس الأبعاد",
+        "ogDescription": "تقيس الأبعاد المرجعية قبل الانتقال إلى العملية التالية.",
+        "ogImageUrl": "",
+        "robots": "noindex,nofollow",
+        "publishedAt": null
+      },
+      "templateKey": "product",
+      "title": "منضدة قياس الأبعاد",
+      "summary": "تقيس الأبعاد المرجعية قبل الانتقال إلى العملية التالية.",
+      "hero": {},
+      "body": {
+        "sections": []
+      },
+      "config": {
+        "image": "/assets/vorntek/measure.png",
+        "slotCode": "product_measure",
+        "model": "/assets/vorntek/models/measure.glb"
+      }
+    },
+    {
+      "id": 23,
+      "route": {
+        "id": 23,
+        "locale": "ar",
+        "path": "/ar/equipment/assemble/",
+        "routeType": "free_page",
+        "status": "published",
+        "title": "محطة تجميع معيارية",
+        "metaDescription": "تنظم الأدوات ومثبتات القطع لتكرار خطوات التجميع.",
+        "canonicalUrl": "",
+        "ogTitle": "محطة تجميع معيارية",
+        "ogDescription": "تنظم الأدوات ومثبتات القطع لتكرار خطوات التجميع.",
+        "ogImageUrl": "",
+        "robots": "noindex,nofollow",
+        "publishedAt": null
+      },
+      "templateKey": "product",
+      "title": "محطة تجميع معيارية",
+      "summary": "تنظم الأدوات ومثبتات القطع لتكرار خطوات التجميع.",
+      "hero": {},
+      "body": {
+        "sections": []
+      },
+      "config": {
+        "image": "/assets/vorntek/assemble.png",
+        "slotCode": "product_assemble",
+        "model": "/assets/vorntek/models/assemble.glb"
+      }
+    },
+    {
+      "id": 24,
+      "route": {
+        "id": 24,
+        "locale": "ar",
+        "path": "/ar/equipment/convey/",
+        "routeType": "free_page",
+        "status": "published",
+        "title": "وحدة نقل بالبكرات",
+        "metaDescription": "تنقل حوامل القطع بين محطات العمل.",
+        "canonicalUrl": "",
+        "ogTitle": "وحدة نقل بالبكرات",
+        "ogDescription": "تنقل حوامل القطع بين محطات العمل.",
+        "ogImageUrl": "",
+        "robots": "noindex,nofollow",
+        "publishedAt": null
+      },
+      "templateKey": "product",
+      "title": "وحدة نقل بالبكرات",
+      "summary": "تنقل حوامل القطع بين محطات العمل.",
+      "hero": {},
+      "body": {
+        "sections": []
+      },
+      "config": {
+        "image": "/assets/vorntek/convey.png",
+        "slotCode": "product_convey",
+        "model": "/assets/vorntek/models/convey.glb"
+      }
+    },
+    {
+      "id": 25,
+      "route": {
+        "id": 25,
+        "locale": "ar",
+        "path": "/ar/equipment/mark/",
+        "routeType": "free_page",
+        "status": "published",
+        "title": "محطة ترميز القطع",
+        "metaDescription": "تضع رموز التعريف على القطع وتتحقق من إمكانية قراءتها.",
+        "canonicalUrl": "",
+        "ogTitle": "محطة ترميز القطع",
+        "ogDescription": "تضع رموز التعريف على القطع وتتحقق من إمكانية قراءتها.",
+        "ogImageUrl": "",
+        "robots": "noindex,nofollow",
+        "publishedAt": null
+      },
+      "templateKey": "product",
+      "title": "محطة ترميز القطع",
+      "summary": "تضع رموز التعريف على القطع وتتحقق من إمكانية قراءتها.",
+      "hero": {},
+      "body": {
+        "sections": []
+      },
+      "config": {
+        "image": "/assets/vorntek/mark.png",
+        "slotCode": "product_mark",
+        "model": "/assets/vorntek/models/mark.glb"
+      }
+    },
+    {
+      "id": 26,
+      "route": {
+        "id": 26,
+        "locale": "ar",
+        "path": "/ar/equipment/connect/",
+        "routeType": "free_page",
+        "status": "published",
+        "title": "وحدة جمع البيانات",
+        "metaDescription": "تجمع إشارات المعدات لإعداد سجلات الإنتاج.",
+        "canonicalUrl": "",
+        "ogTitle": "وحدة جمع البيانات",
+        "ogDescription": "تجمع إشارات المعدات لإعداد سجلات الإنتاج.",
+        "ogImageUrl": "",
+        "robots": "noindex,nofollow",
+        "publishedAt": null
+      },
+      "templateKey": "product",
+      "title": "وحدة جمع البيانات",
+      "summary": "تجمع إشارات المعدات لإعداد سجلات الإنتاج.",
+      "hero": {},
+      "body": {
+        "sections": []
+      },
+      "config": {
+        "image": "/assets/vorntek/connect.png",
+        "slotCode": "product_connect",
+        "model": "/assets/vorntek/models/connect.glb"
+      }
+    }
+  ]
+}

@@ -1,0 +1,2 @@
+{% extends "installer/base.html" %}
+{% block content %}<h1>恢复请求待核对</h1><section class="paper"><p role="alert">{{ error }}</p>{% if submission_unknown %}<p>请求可能已经被部署代理保存。再次提交会查回同一次请求，不会另建安装。</p><form method="post" action="{{ retry_url }}">{% csrf_token %}{% if request_key %}<input type="hidden" name="request_key" value="{{ request_key }}">{% endif %}<button type="submit">查回本次请求</button></form>{% endif %}{% if operation_id %}<div class="actions"><a href="/operations/{{ operation_id }}/">返回原安装任务</a></div>{% endif %}</section>{% endblock %}

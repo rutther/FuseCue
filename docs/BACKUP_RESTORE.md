@@ -13,7 +13,7 @@ SHA-256/size manifest. It is not a complete system backup, continuous backup/PIT
 solution, or a source-authenticity certificate. A successful dump is not proof of
 a successful restore. Cross-major restore is deliberately refused by this tool.
 
-A complete New Crown recovery set additionally requires:
+A complete Vorntek recovery set additionally requires:
 
 | Item | Candidate storage | Recovery requirement |
 | --- | --- | --- |

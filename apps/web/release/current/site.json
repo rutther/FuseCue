@@ -1,0 +1,24 @@
+{
+  "schemaVersion": 1,
+  "site": {
+    "name": "Vorntek",
+    "defaultLocale": "en",
+    "locales": [
+      {
+        "localeCode": "en",
+        "label": "English",
+        "direction": "ltr"
+      },
+      {
+        "localeCode": "fr",
+        "label": "Français",
+        "direction": "ltr"
+      },
+      {
+        "localeCode": "ar",
+        "label": "العربية",
+        "direction": "rtl"
+      }
+    ]
+  }
+}

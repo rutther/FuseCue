@@ -15,7 +15,7 @@
         </div>
         {% if not workspace.error %}
         <div class="nc-pool-actions">
-            {% if workspace.can_import %}<a class="btn btn-outline-secondary" href="{{ workspace.template_url }}"><i data-lucide="file-down" aria-hidden="true"></i>下载模板</a><a class="btn btn-outline-secondary" href="{{ workspace.import_url }}"><i data-lucide="file-up" aria-hidden="true"></i>导入客户</a>{% endif %}
+            {% if workspace.can_import %}<a class="btn btn-outline-secondary" href="{{ workspace.template_url }}"><i data-lucide="file-down" aria-hidden="true"></i>下载模板</a><a class="btn btn-outline-secondary" href="{{ workspace.import_url }}"><i data-lucide="file-up" aria-hidden="true"></i>导入客户</a><a class="btn btn-outline-secondary" href="{% url 'console:customer_references' %}">历史资料</a>{% endif %}
             {% if workspace.can_create %}<button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#pool-create-modal"><i data-lucide="plus" aria-hidden="true"></i>新增客户</button>{% endif %}
         </div>
         {% endif %}

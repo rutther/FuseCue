@@ -109,7 +109,7 @@ class GenericTablePayloadContractTests(SimpleTestCase):
         self.assertEqual(result['table']['bulkActions'], [action])
 
     def test_asset_payload_has_compact_widths_and_hides_only_secondary_recency_at_1280(self):
-        site = SimpleNamespace(pk=1, id=1, code='siteos_demo', name='New Crown')
+        site = SimpleNamespace(pk=1, id=1, code='siteos_demo', name='Sample Company')
         asset = SimpleNamespace(
             id=7,
             title='Bottle line render',
@@ -148,7 +148,7 @@ class GenericTablePayloadContractTests(SimpleTestCase):
         )
 
     def test_release_tabs_are_explicitly_non_selectable_and_have_no_row_actions(self):
-        site = SimpleNamespace(pk=1, id=1, code='siteos_demo', name='New Crown')
+        site = SimpleNamespace(pk=1, id=1, code='siteos_demo', name='Sample Company')
         build_rows = MagicMock()
         build_rows.filter.return_value.order_by.return_value.__getitem__.return_value = []
         release_rows = MagicMock()

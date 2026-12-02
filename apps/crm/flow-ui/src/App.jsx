@@ -1,7 +1,7 @@
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { Suspense, useCallback, useEffect, useRef, useState } from "react";
 import { Overview } from "./Overview.jsx";
-import { Workspace } from "./Workspace.jsx";
 import { Configuration } from "./Configuration.jsx";
+import { Workspace } from "./Workspace.jsx";
 import {PlanList, PlanWorkspace, ClosedGuide} from './Plans.jsx';
 import {guideOrder} from './guidance.mjs';
 import {GuideList} from './GuideList.jsx';
@@ -18,7 +18,11 @@ import {
   navigationIntent,
 } from "./model.mjs";
 
-export function App({ crm = false, initialData = null, api = null, surface = 'guide' }) {
+function WorkspaceBoundary({children}) {
+  return <Suspense fallback={<div className="empty-state" role="status"><h1>正在读取闭环工作区</h1><p>列表和已有配置不会因加载而改变。</p></div>}>{children}</Suspense>;
+}
+
+export function App({ crm = false, initialData = null, api = null, surface = 'guide', workspaceComponent: WorkspaceView = Workspace }) {
   const plans = crm && surface === 'plans';
   const [initial] = useState(() => {
     if (crm) return { loops: initialData.loops, error: "" };
@@ -67,6 +71,8 @@ export function App({ crm = false, initialData = null, api = null, surface = 'gu
     }));
   }, []);
   const [collectionState, setCollectionState] = useState({loading:false,error:''});
+  const [relations, setRelations] = useState(null);
+  const relationView = !plans && route === "/loops?view=relations";
   const [collectionRetry, setCollectionRetry] = useState(0);
   const [planFilters, setPlanFilters] = useState({search:'',environment:'all',state:'active',page:1});
   const [filters, setFilters] = useState({
@@ -85,17 +91,18 @@ export function App({ crm = false, initialData = null, api = null, surface = 'gu
     const generation = ++collectionGeneration.current;
     let cancelled = false;
     setCollectionState({loading:true,error:''});
-    Promise.resolve().then(() => api.load()).then(data => {
+    Promise.resolve().then(() => api.load(relationView)).then(data => {
       if (cancelled || generation !== collectionGeneration.current) return;
       if (!Array.isArray(data?.loops)) throw new Error('invalid collection');
       setLoops(data.loops);
+      setRelations(data.relations || null);
       setCollectionState({loading:false,error:''});
     }).catch(() => {
       if (cancelled || generation !== collectionGeneration.current) return;
       setCollectionState({loading:false,error:'运行状态读取失败，请重试。现有记录保留，暂不显示旧的运行状态。'});
     });
     return () => { cancelled = true; };
-  }, [crm,route,api,busy,collectionRetry]);
+  }, [crm,route,api,busy,collectionRetry,relationView]);
   useEffect(() => {
     const onHash = () => {
       if (skipHash.current) {
@@ -388,7 +395,7 @@ export function App({ crm = false, initialData = null, api = null, surface = 'gu
           }}/>:parts[0] === "flow" ? (
             loop ? (
               plans ? <PlanWorkspace key={loop.id} loop={loop} view={view} node={node} update={update} navigate={go} guard={guard} api={api} busy={busy} onAction={action} canManage={initialData?.canManageRuntime} onRuntimeSnapshot={receiveRuntimeSnapshot}/> : crm&&loop.guideClosed&&!(loop.archived&&view==='verification') ? <ClosedGuide loop={loop} onAction={action} busy={busy}/> : parts[2] === "config" ? (
-                <Workspace
+                <WorkspaceBoundary><WorkspaceView
                   key={loop.id}
                   loop={loop}
                   selectedKey={parts[3]}
@@ -403,9 +410,9 @@ export function App({ crm = false, initialData = null, api = null, surface = 'gu
                   busy={busy}
                   onStepChange={rememberGuideStep}
                   onRuntimeSnapshot={receiveRuntimeSnapshot}
-                />
+                /></WorkspaceBoundary>
               ) : (
-                <Workspace
+                <WorkspaceBoundary><WorkspaceView
                   key={loop.id}
                   loop={loop}
                   loops={loops}
@@ -421,7 +428,7 @@ export function App({ crm = false, initialData = null, api = null, surface = 'gu
                   api={api}
                   onStepChange={rememberGuideStep}
                   onRuntimeSnapshot={receiveRuntimeSnapshot}
-                />
+                /></WorkspaceBoundary>
               )
             ) : (
               <div className="empty-state">
@@ -433,7 +440,7 @@ export function App({ crm = false, initialData = null, api = null, surface = 'gu
               </div>
             )
           ) : (
-            crm ? plans ? <PlanList loops={loops} navigate={go} onAction={action} legacyLoops={initialData?.legacyLoops||[]} filters={planFilters} setFilters={setPlanFilters} collectionState={collectionState} onRetry={()=>setCollectionRetry(value=>value+1)}/> : <GuideList loops={loops} navigate={go} onAction={action} legacyLoops={initialData?.legacyLoops||[]} filters={planFilters} setFilters={setPlanFilters} collectionState={collectionState} onRetry={()=>setCollectionRetry(value=>value+1)}/> : <Overview
+            crm ? plans ? <PlanList loops={loops} navigate={go} onAction={action} legacyLoops={initialData?.legacyLoops||[]} filters={planFilters} setFilters={setPlanFilters} collectionState={collectionState} onRetry={()=>setCollectionRetry(value=>value+1)}/> : <GuideList api={api} canManage={initialData?.canManageRuntime} relations={relations} relationView={relationView} loops={loops} navigate={go} onAction={action} legacyLoops={initialData?.legacyLoops||[]} filters={planFilters} setFilters={setPlanFilters} collectionState={collectionState} onRetry={()=>setCollectionRetry(value=>value+1)}/> : <Overview
               loops={loops}
               filters={filters}
               setFilters={setFilters}
@@ -585,7 +592,7 @@ function ManagementModal({ type, loop, onClose, onSubmit, crm, busy, feedback, p
                   disabled={busy}
                   value={name}
                   onChange={(e) => setName(e.target.value)}
-                  placeholder="例如：官网项目咨询"
+                  placeholder={plans ? "例如：官网获客 · 亚太市场" : "例如：官网询盘 · 正式业务"}
                 />
               </label>
               {type === "create" && (

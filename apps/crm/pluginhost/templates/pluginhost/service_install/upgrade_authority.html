@@ -1,0 +1,27 @@
+<section class="service-install">
+<header class="si-heading"><div><h1>升级维护授权</h1><p>{{ target.label }} · 为当前登录兑换目标服务器签发的凭据</p></div><a href="{{ back_url }}">返回安装与维护</a></header>
+{% if error %}<p class="si-notice si-warning" role="alert">{{ error }}</p>{% endif %}
+<section class="si-paper">
+{% if authority_unavailable %}
+<h2>维护代理暂不可用</h2><p>当前不能兑换维护凭据。后台会按原登录和原目标继续重试撤权，不会用当前登录覆盖原记录。</p>
+{% elif revocation_pending %}
+<h2>维护授权撤销待确认</h2><p>目标尚未确认撤销完成。原兑换已被阻止继续登记，当前不能兑换新凭据。</p>
+<form method="post">{% csrf_token %}<input type="hidden" name="action" value="revoke"><button type="submit">重试撤销授权</button></form>
+{% elif grant_id %}
+<h2>当前登录已登记维护授权</h2><p>执行前会核对目标部署、版本、有效期和撤销状态。关闭页面不会取消已提交的任务。</p>
+<dl><dt>授权编号</dt><dd><code>{{ grant_id }}</code></dd></dl>
+<form method="post" class="si-actions">{% csrf_token %}<input type="hidden" name="action" value="revoke"><button type="submit" class="button secondary">撤销当前授权</button></form>
+<p class="si-footnote">退出后台会结束本地登录，并在后台撤销本次登录的维护授权。在途操作的结果仍需核对。</p>
+{% else %}
+<h2>兑换维护凭据</h2><p>凭据由目标服务器的本机管理员签发，仅允许指定部署、版本和动作。后台登录与业务平台授权不授予服务器维护权限。</p>
+<form method="post">{% csrf_token %}<input type="hidden" name="action" value="redeem">
+<div class="si-field"><label for="maintenance-ticket">一次性维护凭据</label><input id="maintenance-ticket" type="password" name="token" minlength="40" maxlength="256" autocomplete="off" spellcheck="false" required></div>
+<div class="si-actions"><button type="submit" class="button primary">兑换并绑定当前登录</button></div></form>
+<p class="si-footnote">仅记录授权编号和摘要，不保存凭据原文。已撤销的待兑换凭据不能重用，请取得新凭据。</p>
+{% endif %}
+</section>
+{% if pending_revocations %}<section class="si-paper"><h2>原登录的撤权待办</h2>
+<p>这些原记录由后台自动重试。只有原目标确认后才完成，不表示正在运行的维护任务已经停止。最多展示20条。</p>
+<table><thead><tr><th>原记录</th><th>当前情况</th><th>已尝试</th><th>下次核对</th></tr></thead><tbody>
+{% for item in pending_revocations %}<tr><td>#{{ item.id }}</td><td>{{ item.reason }}</td><td>{{ item.attempts }} 次</td><td>{{ item.due|date:"Y-m-d H:i:s"|default:"等待调度" }}</td></tr>{% endfor %}
+</tbody></table></section>{% endif %}</section>

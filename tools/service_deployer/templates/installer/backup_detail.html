@@ -1,0 +1,16 @@
+{% extends "installer/base.html" %}
+{% block head %}{% if pending %}<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}
+{% block content %}
+<a href="{{ base_url }}">← 返回备份记录</a><div class="page-title"><h1>{{ title }}</h1><p>查看原备份任务的进度与处理结果。</p></div>
+<div class="grid"><section class="paper">
+<span class="status-tag {% if backup.status == 'needs_recovery' and not pending %}backup-warning{% elif backup.status == 'succeeded' %}backup-success{% endif %}">{{ title }}</span>
+{% if pending %}<h2 class="state-title">{% if resume_request %}正在等待核对与继续{% else %}备份任务正在处理{% endif %}</h2><p role="status">此页会自动更新。刷新只查询原任务，不会创建新的备份。</p>
+{% elif backup.status == 'succeeded' %}<h2 class="state-title">加密备份已完成</h2><p>数据库与私有附件已保存到备份位置，归档完整性校验通过。</p>
+{% else %}{% if backup.phase == 'capacity_wait' %}<h2 class="state-title">等待容量条件恢复</h2><div class="notice warning" role="alert">容量或存储检查未通过，本次未启动备份。请核对备份和临时位置的可用空间、文件节点、挂载及共享预留；条件恢复后，核对并继续原任务。</div>{% else %}<h2 class="state-title">原任务需要核对</h2><div class="notice warning" role="alert">任务结果尚未确认，原任务及已生成文件已保留。先核对原任务，不要重复创建备份。</div>{% endif %}
+{% if resume_request %}<p>本次核对未能确认可以继续。已启动或结果不确定的任务不会自动重跑，请交由部署管理员检查。</p>{% endif %}
+{% if supported %}<form method="post" action="{{ base_url }}{{ backup.id }}/resume/">{% csrf_token %}<input type="hidden" name="request_key" value="{{ request_key }}"><label class="backup-check"><input type="checkbox" name="confirmed" value="yes" required>确认核对并继续原任务，不创建新备份</label><p class="backup-footnote">只有核验为从未启动的原备份任务才会继续。其他状态会保留现场。</p><button type="submit">核对并继续</button></form>{% endif %}
+{% endif %}
+<dl class="facts"><div><dt>创建时间</dt><dd>{{ backup.created_label }}</dd></div><div><dt>最近更新</dt><dd>{{ backup.updated_label }}</dd></div></dl>
+<details class="technical"><summary>查看任务信息</summary><dl><dt>备份任务编号</dt><dd><code>{{ backup.id }}</code></dd>{% if backup.service_operation_id %}<dt>完成凭据</dt><dd><code>{{ backup.service_operation_id }}</code></dd>{% endif %}<dt>目标服务器</dt><dd>{{ operation.plan.instance_id }}</dd></dl></details>
+</section><aside class="paper"><h2>备份之后</h2><p>恢复需要准备空目标，验证数据和密钥，再明确切换。备份完成不代表已经执行恢复，也不会自动恢复渠道外发。</p>{% if restore_available %}{% if backup.status == 'succeeded' %}<a class="button" href="{{ base_url }}{{ backup.id }}/restore/">还原到空目标</a>{% endif %}<p class="backup-footnote"><a href="/operations/{{ operation.id }}/restores/">查看还原记录</a></p>{% endif %}<a href="{{ base_url }}">查看全部备份记录</a></aside></div>
+{% endblock %}

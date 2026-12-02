@@ -6,6 +6,7 @@
   if(!['en','zh'].includes(language))language='en';
   const select=document.querySelector('#language');
   function translate(){
+    if(document.documentElement.hasAttribute('data-release-locale'))return;
     document.documentElement.lang=language==='zh'?'zh-CN':'en';
     document.querySelectorAll('[data-en][data-zh]').forEach(node=>{
       if(node.tagName==='META')node.content=node.dataset[language];
@@ -31,6 +32,11 @@
     document.dispatchEvent(new CustomEvent('nc:language-changed',{detail:{language}}));
   }
   select?.addEventListener('change',()=>{
+    if(select.value==='fr'||select.value==='ar'){
+      const product=location.pathname.match(/^\/products\/([a-z0-9_-]+)\/?$/);
+      const path=product?'equipment/'+product[1]+'/':location.pathname==='/contact/'?'contact/':'';
+      location.assign('/'+select.value+'/'+path);return;
+    }
     language=select.value;const url=new URL(location.href);url.searchParams.set('lang',language);
     history.replaceState(null,'',url);translate();
   });
