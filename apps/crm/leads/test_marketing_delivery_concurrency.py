@@ -67,7 +67,7 @@ class MarketingDeliveryConcurrencyTests(TransactionTestCase):
         event_id = str(uuid.uuid4())
         return LeadEventOutbox.objects.create(submission=lead, integration=self.integration,
             stage_key='submitted', event_name='Lead', event_id=event_id, action_source='website',
-            payload_json={'event_name': 'Lead', 'event_id': event_id}, status='pending')
+            payload_json={'event_name': 'Lead', 'event_id': event_id, 'event_time': int(now.timestamp())}, status='pending')
 
     def worker(self, pk):
         close_old_connections()

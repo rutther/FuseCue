@@ -62,6 +62,11 @@ export function RuntimePanel({mode, runtime:r, loop, direct=false,workbench=fals
   useEffect(()=>{setTarget('');setConfirm('');},[loop.id]);
   const history=s?.activeRevision&&<details><summary>当前版本与历史恢复</summary><p>当前版本：{s.activeRevision.key.slice(0,8)}</p><label className="field">恢复历史范围<select value={target} disabled={disabled} onChange={e=>{setTarget(e.target.value);setConfirm('');}}><option value="">选择本方案历史版本</option>{s.history.map(h=><option key={h.key} value={h.key}>{h.createdAt} · {h.key.slice(0,8)}</option>)}</select></label>{target&&<><ScopeComparison state={s} target={s.history.find(h=>h.key===target)?.scope}/><button className="button" disabled={disabled||r.dirty||!s.canOperate||Boolean(r.error)} onClick={()=>setConfirm('rollback')}>预备恢复这个范围</button></>}</details>;
   const controls=s&&<>
+   {s.queueImpact && <div className="runtime-checks" aria-label="本方案待发事件">
+     <strong>本方案待发事件 · {s.queueImpact.total} 条</strong>
+     {s.queueImpact.total > 0 && <p>符合继续处理条件 {s.queueImpact.canContinue} 条，需核对原目标 {s.queueImpact.needsReview} 条，发送条件不满足 {s.queueImpact.blocked} 条。</p>}
+     {s.queueImpact.sharedActive > 0 && <p>其中 {s.queueImpact.sharedActive} 条也属于其他正在运行的方案。</p>}
+   </div>}
    <div className="runtime-actions"><button className="button" disabled={disabled} onClick={r.read}>刷新检查</button>
     {unchanged?<a className="button primary" href={`#/flow/${loop.id}?view=${direct?'verification':`tasks&node=${LOOP_TEST_KEY}`}`}>{direct?'查看核验记录':'继续事件测试'}</a>:<button className="button primary" disabled={disabled||r.dirty||!s.canOperate||s.blockingChecks.length>0||Boolean(r.error)} onClick={()=>setConfirm(s.runtimeState==='paused'?'resume':'apply')}>{s.runtimeState==='paused'?'恢复方案':'应用方案'}</button>}
     {s.runtimeState==='applied'&&<button className="button" disabled={disabled||!s.canOperate||Boolean(r.error)} onClick={()=>setConfirm('pause')}>暂停方案</button>}

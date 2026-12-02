@@ -132,7 +132,12 @@ def runtime_snapshot(loop):
                                  'samePixel': bool(integration and revision.integration_id == integration.pk)})
     legacy = list(MarketingIntegration.objects.filter(site=loop.site, provider__code='meta',
         integration_type='pixel', routing_mode='legacy_site', enabled=True).values_list('public_id', flat=True))
+    from .runtime_queue import runtime_queue_impact
+    queue_impact = runtime_queue_impact(loop=loop,binding=binding,
+        unchanged=bool(_unchanged_resume_revision(loop=loop,binding=binding)) if binding and integration else False,
+        credential_ok=not any(check['code']=='credential' for check in checks))
     return {'version': binding.version if binding else 0, 'flowVersion':loop.desired_revision,
+        'queueImpact':queue_impact,
         'forms':list(LeadFormDefinition.objects.filter(site=loop.site, status='active', channel='website',
             submission_event_name='Lead').values('id','code','name')),
         'history':[{'key':str(r.revision_key),'createdAt':r.created_at.isoformat(),'scope':r.config_json}
@@ -251,15 +256,20 @@ def runtime_command(*, loop, actor, data):
             raise ValidationError(current['blockingChecks'][0]['message'])
         if action == 'resume' and not binding.paused:
             raise ValidationError('本流程当前并未暂停。')
-        revision = MarketingRuntimeRevision.objects.create(binding=binding,
-            integration=binding.integration, site=loop.site, environment=loop.environment,
-            pixel_id=binding.integration.public_id, flow_version=loop.desired_revision,
-            config_hash=current['configHash'], config_json=binding.draft_json, created_by=actor)
+        if action == 'resume' and not binding.integration.enabled:
+            raise ValidationError('此接入已单独停用，请先到平台接入核对；恢复方案不会重新开启接入。')
+        revision = _unchanged_resume_revision(loop=loop, binding=binding) if action == 'resume' else None
+        if revision is None:
+            revision = MarketingRuntimeRevision.objects.create(binding=binding,
+                integration=binding.integration, site=loop.site, environment=loop.environment,
+                pixel_id=binding.integration.public_id, flow_version=loop.desired_revision,
+                config_hash=current['configHash'], config_json=binding.draft_json, created_by=actor)
         binding.active_revision_key = revision.revision_key
         binding.paused = False
         # New scoped records are harmless to legacy senders only after coordinated deployment.
-        binding.integration.enabled = True
-        binding.integration.save(update_fields=['enabled','updated_at'])
+        if action != 'resume':
+            binding.integration.enabled = True
+            binding.integration.save(update_fields=['enabled','updated_at'])
     binding.version += 1
     binding.save()
     result = runtime_snapshot(loop)

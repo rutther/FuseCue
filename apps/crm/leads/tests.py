@@ -1493,7 +1493,8 @@ class MetaDispatchContractTests(TestCase):
         lead = LeadSubmission.objects.create(site=site, form=form, full_name='Synthetic only',
             submitted_at=now, stage_updated_at=now, consent_json={'marketing': True})
         return LeadEventOutbox.objects.create(submission=lead, integration=integration, event_name='Lead',
-            event_id='synthetic-core-event', stage_key='submitted', payload_json={'event_name': 'Lead', 'event_id': 'synthetic-core-event'})
+            event_id='synthetic-core-event', stage_key='submitted', payload_json={
+                'event_name': 'Lead', 'event_id': 'synthetic-core-event', 'event_time': int(now.timestamp())})
 
     @patch('leads.services.resolve_meta_access_token', return_value='secret-capi-token')
     @patch('leads.services.urllib.request.urlopen')

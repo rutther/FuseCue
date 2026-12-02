@@ -43,7 +43,8 @@ class DurableMarketingDeliveryTests(TestCase):
             submitted_at=timezone.now(), stage_updated_at=timezone.now(), consent_json={'marketing': True})
         self.event = LeadEventOutbox.objects.create(submission=lead, integration=integration,
             event_id='synthetic-attempt-1', event_name='Lead', stage_key='submitted',
-            payload_json={'event_id': 'synthetic-attempt-1', 'event_name': 'Lead'})
+            payload_json={'event_id': 'synthetic-attempt-1', 'event_name': 'Lead',
+                          'event_time': int(lead.submitted_at.timestamp())})
 
     def send(self):
         # Exercise the autocommit core; real commit/rollback is separately tested on PG.

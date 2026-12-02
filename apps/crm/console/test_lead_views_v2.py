@@ -2894,7 +2894,8 @@ class LeadViewsV2ContractTests(TestCase):
         return LeadEventOutbox.objects.create(
             submission=self.owned_lead, integration=integration, stage_key=stage_key,
             event_name='Lead', event_id=f'restore-contract-{stage_key}', action_source='website',
-            payload_json={'event_id': f'restore-contract-{stage_key}', 'event_name': 'Lead'},
+            payload_json={'event_id': f'restore-contract-{stage_key}', 'event_name': 'Lead',
+                          'event_time': int(timezone.now().timestamp())},
             status=status, attempts=2 if status == 'sent' else 0,
         )
 

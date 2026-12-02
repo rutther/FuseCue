@@ -67,7 +67,7 @@ class MarketingReviewConcurrencyTests(TransactionTestCase):
             name='Synthetic review', enabled=True, routing_mode='legacy_site')
         self.event = LeadEventOutbox.objects.create(submission=self.lead, integration=self.integration,
             event_id='synthetic-race-' + uuid.uuid4().hex, stage_key='qualified', event_name='qualified_lead',
-            payload_json={'fixture': True}, status='unknown', attempts=1)
+            payload_json={'fixture': True, 'event_time': int(now.timestamp())}, status='unknown', attempts=1)
         self.attempt = LeadEventAttempt.objects.create(outbox=self.event, generation=1, attempt_number=1,
             state='unknown', result_status='unknown', lead_version=self.lead.updated_at,
             integration_version=self.integration.updated_at, event_id=self.event.event_id,
@@ -136,7 +136,7 @@ class MarketingReviewConcurrencyTests(TransactionTestCase):
         from leads.services import dispatch_outbox_event
         event = LeadEventOutbox.objects.create(submission=self.lead, integration=self.integration,
             event_id='synthetic-worker-' + uuid.uuid4().hex, stage_key='won', event_name='Purchase',
-            payload_json={'fixture': True}, status='pending')
+            payload_json={'fixture': True, 'event_time': int(timezone.now().timestamp())}, status='pending')
         self.event, self.attempt = event, None
         self.page = f'/admin/marketing/events/outbound/{event.pk}/review/'
         self.action = f'/admin/marketing/events/outbound/{event.pk}/reconcile/'
@@ -178,7 +178,7 @@ class MarketingReviewConcurrencyTests(TransactionTestCase):
         from console import marketing_views
         event = LeadEventOutbox.objects.create(submission=self.lead, integration=self.integration,
             event_id='synthetic-retry-' + uuid.uuid4().hex, stage_key='won', event_name='Purchase',
-            payload_json={'fixture': True}, status='failed')
+            payload_json={'fixture': True, 'event_time': int(timezone.now().timestamp())}, status='failed')
         client, data, actor = self.make_client()
         original = marketing_views.outbox_retry_contract
 
