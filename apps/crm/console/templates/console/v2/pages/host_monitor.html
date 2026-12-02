@@ -1,0 +1,70 @@
+{% extends 'console/v2/base.html' %}
+{% load static %}
+{% block title %}运维监控 · {{ brand_name }}{% endblock %}
+{% block breadcrumb %}系统 <span aria-hidden="true">›</span> <strong>运维监控</strong>{% endblock %}
+{% block extra_head %}<link rel="stylesheet" href="{% static 'console/host-monitor/resources.css' %}?v=1">{% endblock %}
+{% block content %}
+<div class="work resources" id="host-monitor" data-resources="{% url 'console:system_monitor_resources' %}" data-settings="{% url 'console:system_monitor_configuration' %}">
+      <header class="resource-heading">
+        <div><h1>运维总览</h1><div class="host-line"><i data-lucide="monitor"></i><b id="host">采集主机</b><span id="spec"></span><span id="uptime"></span></div></div>
+        <div class="sample-label"><span id="live" role="status">等待采样</span><time id="updated"></time></div>
+      </header>
+    <div class="workspace-grid">
+    <div class="observations">
+    <section class="resource-deck" aria-labelledby="metrics-title">
+      <div class="metric-heading"><h2 id="metrics-title">主机资源</h2></div>
+      <div id="tiles" class="tiles" role="group" aria-label="选择趋势指标"></div>
+        <section class="panel trend" id="trend-detail">
+          <div class="trend-header"><div><h2 id="trend-title">CPU 使用率趋势</h2></div>
+            <div class="ranges" role="group" aria-label="趋势时间范围">
+              <button data-range="5" aria-pressed="true">5 分钟</button><button data-range="15" aria-pressed="false">15 分钟</button><button data-range="60" aria-pressed="false">1 小时</button>
+            </div>
+          </div>
+          <div class="chart-key"><div id="legend" class="legend"></div><span id="peak"></span></div>
+          <div class="plot" id="plot" tabindex="0" aria-label="趋势图，用左右方向键查看采样值">
+            <canvas id="graph"></canvas><div id="chart-empty">等待首个样本</div>
+          </div>
+          <div class="plot-foot"><span id="point-info">—</span><span id="coverage"></span></div>
+        </section>
+    </section>
+        <section class="panel storage">
+          <div class="volume-header"><h2>磁盘容量</h2><small id="volume-count"></small></div>
+          <table class="volume-table" aria-label="各磁盘容量">
+            <thead><tr><th scope="col">卷 / 文件系统</th><th scope="col">使用率</th><th scope="col">剩余空间</th><th scope="col">总容量</th></tr></thead>
+            <tbody id="volumes"></tbody>
+          </table>
+        </section>
+    </div>
+    <aside class="operator-column" aria-label="主机管理">
+      <section class="manage-panel" aria-labelledby="manage-title">
+        <header class="manage-head"><h2 id="manage-title">运维管理</h2></header>
+        <div class="manage-tools" role="group" aria-label="运维管理工具">
+          <button type="button" aria-expanded="false" aria-controls="sampling-form"><i data-lucide="sliders-horizontal"></i>采集设置</button>
+          <button type="button" aria-expanded="false" aria-controls="monitor-audit"><i data-lucide="history"></i>操作记录</button>
+        </div>
+        <form class="manage-detail" id="sampling-form" hidden>{% csrf_token %}
+          <label>主机采样周期 <select name="interval"><option value="5">5 秒</option><option value="15">15 秒</option><option value="30">30 秒</option><option value="60">60 秒</option></select></label>
+          <label>样本保留时间 <select name="hours"><option value="1">1 小时</option><option value="6">6 小时</option><option value="24">24 小时</option></select></label>
+          <small>缩短保留时间会在下次采样时清理超期历史。</small>
+          <button type="submit" class="btn btn-primary" disabled>保存采集设置</button><span id="sampling-actual">等待读数</span>
+        </form>
+        <div class="manage-detail" id="monitor-audit" hidden></div><p id="manage-status" role="status"></p>
+      </section>
+      <section class="panel operations" aria-labelledby="health-heading">
+        <header class="ops-heading"><h2 id="health-heading">最近巡检</h2><span id="health-clock">等待读数</span></header>
+        <div class="inspection-line"><strong id="health-state">等待宿主机回执</strong></div>
+        <ul id="health-issues" hidden></ul>
+        <details class="ops-group"><summary><i data-lucide="database"></i><b>数据库备份</b><span>查看回执</span><i data-lucide="chevron-down"></i></summary>
+          <dl id="backup-details"><dt>网站主库</dt><dd id="backup-main">等待读数</dd><dt>独立会话</dt><dd id="backup-chat">等待读数</dd></dl>
+        </details>
+      </section>
+      <section class="panel operations"><header class="ops-heading"><h2>采集状态</h2></header>
+        <dl class="monitor-facts"><dt>数据来源</dt><dd id="source-node">等待主机</dd><dt>网络接口</dt><dd id="source-if">—</dd>
+        <dt>采样周期</dt><dd id="source-interval">—</dd><dt>历史保留</dt><dd id="source-hours">—</dd></dl>
+      </section>
+    </aside></div></div>
+{% endblock %}
+{% block extra_scripts %}
+<script type="module" src="{% static 'console/host-monitor/settings.js' %}?v=1"></script>
+<script type="module" src="{% static 'console/host-monitor/resources.js' %}?v=1"></script>
+{% endblock %}

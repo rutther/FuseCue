@@ -1,0 +1,8 @@
+{
+  "argv": ["/usr/local/bin/python", "-m", "gunicorn", "siteos_admin.wsgi:application",
+           "--bind", "0.0.0.0:8000", "--workers", "2", "--timeout", "60",
+           "--access-logfile", "-", "--access-logformat", "%(t)s \"%(m)s %(U)s %(H)s\" %(s)s %(b)s"],
+  "cwd": "/app",
+  "health_url": "http://127.0.0.1:8000/healthz/",
+  "socket": "/app/plugin-control/supervisor.sock"
+}

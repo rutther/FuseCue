@@ -4,6 +4,7 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.core.management.base import BaseCommand
+from django.db import connection
 from django.db.models import Case, Exists, IntegerField, OuterRef, Q, Value, When
 from django.utils import timezone
 
@@ -19,6 +20,12 @@ class Command(BaseCommand):
         if not settings.NEWCROWN_ALLOW_EXTERNAL_IO:
             self.stdout.write("External I/O disabled; reminders skipped without reading leads.")
             return
+        rule_owned_ids = []
+        if connection.vendor == 'postgresql':
+            from leads.rule_mail import process_mail
+            from leads.rule_models import MailOwnership
+            process_mail()
+            rule_owned_ids = MailOwnership.objects.values('site_id')
         if not email_delivery_configured():
             self.stdout.write(self.style.WARNING('SMTP is not configured; notification retries and reminders skipped.'))
             return
@@ -43,6 +50,7 @@ class Command(BaseCommand):
                 Q(notification_status='pending', config_json__capture_delivery='queued')
                 | Q(stage='new', notification_status__in=['pending', 'failed'], submitted_at__lte=retry_cutoff)
             )
+            .exclude(site_id__in=rule_owned_ids)
             .exclude(pk__in=blocked_notification_ids())
             .alias(
                 recent_failure=Exists(recent_failures.filter(kind='initial')),
@@ -64,6 +72,7 @@ class Command(BaseCommand):
         overdue = (
             LeadSubmission.objects.select_related('form')
             .filter(trashed_at__isnull=True, stage='new', submitted_at__lte=overdue_cutoff)
+            .exclude(site_id__in=rule_owned_ids)
             .exclude(pk__in=blocked_notification_ids())
             .alias(recent_failure=Exists(recent_failures.filter(kind='reminder')))
             .filter(recent_failure=False)

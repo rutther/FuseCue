@@ -1,0 +1,70 @@
+{
+  "schemaVersion": 1,
+  "ctas": [
+    {
+      "id": 1,
+      "code": "contact-en",
+      "name": "Discuss your application",
+      "label": "Discuss your application",
+      "targetUrl": "/en/contact/",
+      "targetType": "link",
+      "businessGoal": "inquiry",
+      "eventCode": "",
+      "config": {}
+    },
+    {
+      "id": 2,
+      "code": "contact-fr",
+      "name": "Décrire votre projet",
+      "label": "Décrire votre projet",
+      "targetUrl": "/fr/contact/",
+      "targetType": "link",
+      "businessGoal": "inquiry",
+      "eventCode": "",
+      "config": {}
+    },
+    {
+      "id": 3,
+      "code": "contact-ar",
+      "name": "ناقش مشروعك",
+      "label": "ناقش مشروعك",
+      "targetUrl": "/ar/contact/",
+      "targetType": "link",
+      "businessGoal": "inquiry",
+      "eventCode": "",
+      "config": {}
+    }
+  ],
+  "bindings": [
+    {
+      "id": 1,
+      "ctaCode": "contact-en",
+      "locale": "en",
+      "scopeType": "locale",
+      "scopeValue": "en",
+      "position": "primary",
+      "priority": 1,
+      "config": {}
+    },
+    {
+      "id": 2,
+      "ctaCode": "contact-fr",
+      "locale": "fr",
+      "scopeType": "locale",
+      "scopeValue": "fr",
+      "position": "primary",
+      "priority": 1,
+      "config": {}
+    },
+    {
+      "id": 3,
+      "ctaCode": "contact-ar",
+      "locale": "ar",
+      "scopeType": "locale",
+      "scopeValue": "ar",
+      "position": "primary",
+      "priority": 1,
+      "config": {}
+    }
+  ]
+}

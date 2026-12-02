@@ -16,14 +16,14 @@ spec.loader.exec_module(vault)
 
 class IndependentVaultKeyTests(unittest.TestCase):
     def test_missing_vault_key_cannot_fall_back_to_signing_key(self):
-        with patch.dict(os.environ, {'SITEOS_ADMIN_SECRET_KEY':'synthetic-signing-only'}, clear=True):
+        with patch.object(os, 'environ', {'SITEOS_ADMIN_SECRET_KEY': 'synthetic-signing-only'}):
             with self.assertRaises(ValueError):
                 vault.secret_vault_master_key()
 
     def test_same_vault_and_signing_key_is_refused_without_echo(self):
         secret = 'synthetic-reused-key-do-not-echo'
-        with patch.dict(os.environ, {'SITEOS_ADMIN_SECRET_KEY':secret,
-                                   'SITEOS_SECRET_VAULT_KEY':secret}, clear=True):
+        with patch.object(os, 'environ', {'SITEOS_ADMIN_SECRET_KEY': secret,
+                                         'SITEOS_SECRET_VAULT_KEY': secret}):
             with self.assertRaises(ValueError) as caught:
                 vault.secret_vault_master_key()
         self.assertNotIn(secret, str(caught.exception))
@@ -32,6 +32,6 @@ class IndependentVaultKeyTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             key = Path(directory) / 'vault-key'
             key.write_text('synthetic-independent-vault-key\n', encoding='utf-8')
-            with patch.dict(os.environ, {'SITEOS_ADMIN_SECRET_KEY':'synthetic-signing-only',
-                                       'SITEOS_SECRET_VAULT_KEY_FILE':str(key)}, clear=True):
+            with patch.object(os, 'environ', {'SITEOS_ADMIN_SECRET_KEY': 'synthetic-signing-only',
+                                             'SITEOS_SECRET_VAULT_KEY_FILE': str(key)}):
                 self.assertEqual(vault.secret_vault_master_key(), 'synthetic-independent-vault-key')

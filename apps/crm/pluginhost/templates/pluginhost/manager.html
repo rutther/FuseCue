@@ -1,0 +1,65 @@
+<section class="plugin-manager">
+  <header class="plugin-heading">
+    <div><h2>插件管理</h2><p>按需要安装业务能力，分别管理代码版本与站点启用状态。</p></div>
+    <div><a class="button neutral" href="{% url 'console:system_service_install_targets' %}">安装独立服务</a> <a class="button neutral" href="{% url 'console:system_service_existing' %}">连接已有服务</a> <a class="button neutral" href="{{ refresh_url }}">刷新</a></div>
+  </header>
+  <nav class="plugin-tabs" aria-label="插件视图">
+    <a href="{% url 'console:system_plugins' %}"{% if mode == 'installed' %} aria-current="page"{% endif %}>已安装 <span>{{ installed_count }}</span></a>
+    <a href="{% url 'console:system_plugins' %}?view=available"{% if mode == 'available' %} aria-current="page"{% endif %}>制品库 <span>{{ artifact_count }}</span></a>
+    <a href="{% url 'console:system_plugins' %}?view=operations"{% if mode == 'operations' or mode == 'operation' %} aria-current="page"{% endif %}>操作记录 <span>{{ operation_count }}</span></a>
+  </nav>
+  {% if not executor_online %}<div class="plugin-notice" role="status"><strong>安装执行器未连接</strong><span>可查看插件和核验安装包；执行器连接后才能安装或恢复。</span></div>{% endif %}
+  <details class="plugin-upload"{% if mode == 'upload' %} open{% endif %}>
+    <summary><span>安装插件包</span><span class="plugin-muted">选择受信发布者签署的 .ncpkg 文件</span></summary>
+    <form action="{% url 'console:system_plugin_upload' %}" method="post" enctype="multipart/form-data" class="plugin-upload-form">
+      {% csrf_token %}
+      <label class="field"><span>{{ upload_form.package.label }}</span>{{ upload_form.package }}</label>
+      <button class="button primary" type="submit">上传并核验</button>
+      <p class="plugin-help">先核验签名，再确认版本、依赖与影响范围。上传不会执行插件或更改站点启用状态。</p>
+      {% for error in upload_form.non_field_errors %}<p class="plugin-error" role="alert">{{ error }}</p>{% endfor %}
+      {% for error in upload_form.package.errors %}<p class="plugin-error" role="alert">{{ error }}</p>{% endfor %}
+    </form>
+  </details>
+
+  {% if mode == 'installed' or mode == 'available' %}
+    <div class="plugin-list-toolbar">
+      <p>{% if mode == 'installed' %}{{ installed_count }} 个已安装{% else %}{{ artifact_count }} 个已核验制品 · 安装前仍需检查依赖与迁移{% endif %}</p>
+      <form method="get" role="search"><input type="hidden" name="view" value="{{ mode }}"><label><span class="plugin-sr-only">搜索插件名称或标识</span><input type="search" name="q" value="{{ query }}" placeholder="搜索插件名称或标识" maxlength="200"></label><button class="button neutral" type="submit">搜索</button></form>
+    </div>
+    <div class="plugin-table-wrap"><table class="plugin-table">
+      <thead><tr><th>插件</th><th>版本</th><th>代码状态</th><th>站点启用</th><th>依赖</th><th>操作</th></tr></thead>
+      <tbody>{% for row in artifacts %}<tr>
+        <td><strong>{{ row.name }}</strong><small>{{ row.artifact.plugin_id }}</small></td><td>{{ row.artifact.version }}</td>
+        <td>{% if row.is_current %}<span class="plugin-badge good">当前已安装</span>{% else %}<span class="plugin-badge">已核验，未安装</span>{% endif %}</td>
+        <td>{{ row.site_count }} 个站点</td><td>{% for dependency, constraint in row.artifact.manifest.requires.items %}<span class="plugin-dependency">{{ dependency }} <small>{{ constraint }}</small></span>{% empty %}<span class="plugin-muted">宿主基础</span>{% endfor %}</td>
+        <td><a class="button neutral compact" href="{% url 'console:system_plugin_detail' row.artifact.plugin_id %}?artifact={{ row.artifact.pk }}">管理</a></td>
+      </tr>{% empty %}<tr><td colspan="6" class="plugin-empty">{% if query %}没有匹配的插件。可修改搜索条件。{% elif mode == 'installed' %}<strong>尚未安装业务插件</strong><span>从“安装插件包”上传受信包，核对后安装。宿主原有业务保持可用。</span>{% else %}<strong>制品库为空</strong><span>上传插件包后，这里会显示版本、签名与依赖。</span>{% endif %}</td></tr>{% endfor %}</tbody>
+    </table></div>
+    <nav class="plugin-pagination" aria-label="插件分页"><span>第 {{ pagination.start_index }}–{{ pagination.end_index }} 条，共 {{ pagination.paginator.count }} 条</span><div>{% if pagination.has_previous %}<a href="?view={{ mode }}&amp;q={{ query|urlencode }}&amp;page={{ pagination.previous_page_number }}">上一页</a>{% endif %}<span>{{ pagination.number }} / {{ pagination.paginator.num_pages }}</span>{% if pagination.has_next %}<a href="?view={{ mode }}&amp;q={{ query|urlencode }}&amp;page={{ pagination.next_page_number }}">下一页</a>{% endif %}</div></nav>
+  {% elif mode == 'detail' %}
+    <section class="plugin-detail">
+      <div class="plugin-detail-title"><div><h3>{{ artifact.manifest.name }}</h3><p>{{ artifact.plugin_id }}</p></div><span class="plugin-badge good">签名已核验</span></div>
+      <dl class="plugin-facts"><div><dt>所选制品</dt><dd>{{ artifact.version }}</dd></div><div><dt>当前代码</dt><dd>{% if installation.artifact_id %}{{ installation.artifact.version }}{% else %}未安装{% endif %}</dd></div><div><dt>发布者密钥</dt><dd>{{ artifact.publisher_key_id }}</dd></div><div><dt>保留的数据版本</dt><dd>{{ installation.data_schema|default:0 }}</dd></div></dl>
+      {% if installation.artifact_id %}<section class="plugin-site-controls"><h4>按站点启停 · 当前已安装 {{ installation.artifact.version }}</h4><p class="plugin-help">启用后可访问插件入口；平台账号接通需另外配置。停用后入口与接口不可用，已有数据保留。</p><table class="plugin-table"><thead><tr><th>站点</th><th>状态</th><th>操作</th></tr></thead><tbody>{% for row in site_actions %}<tr><td>{{ row.site.name }}</td><td>{% if row.enabled %}<span class="plugin-badge good">已启用</span>{% else %}<span class="plugin-badge">未启用</span>{% endif %}</td><td><form method="post" action="{% url 'console:system_plugin_site_operation_create' %}">{% csrf_token %}<input type="hidden" name="plugin_id" value="{{ artifact.plugin_id }}"><input type="hidden" name="site" value="{{ row.site.pk }}"><input type="hidden" name="action" value="{% if row.enabled %}disable{% else %}enable{% endif %}"><input type="hidden" name="expected_revision" value="{{ revision }}"><input type="hidden" name="idempotency_key" value="{{ row.key }}"><input type="hidden" name="confirm" value="on"><button class="button neutral compact" type="submit"{% if not executor_online or busy_operation_id %} disabled{% endif %}>{% if row.enabled %}停用{% else %}启用{% endif %}</button></form></td></tr>{% empty %}<tr><td colspan="3">暂无可用站点。</td></tr>{% endfor %}</tbody></table></section>{% endif %}
+      <div class="plugin-detail-columns">
+        <section><h4>依赖与范围</h4><ul>{% for dependency, constraint in artifact.manifest.requires.items %}<li>{{ dependency }} <span>{{ constraint }}</span></li>{% empty %}<li>只依赖宿主基础</li>{% endfor %}</ul><p class="plugin-help">代码安装与升级影响本次部署上的所有站点。安装完成后，站点启用和平台账号接通仍分别管理。</p></section>
+        <section><h4>版本与操作</h4><ul class="plugin-versions">{% for version in versions %}<li><a href="?artifact={{ version.pk }}">{{ version.version }}</a><span>{{ version.created_at|date:'Y-m-d H:i' }}</span></li>{% endfor %}</ul>
+          {% if planned_action %}<form action="{% url 'console:system_plugin_operation_create' %}" method="post" class="plugin-operation-form">{% csrf_token %}<input type="hidden" name="action" value="{{ planned_action }}"><input type="hidden" name="plugin_id" value="{{ artifact.plugin_id }}"><input type="hidden" name="artifact" value="{{ artifact.pk }}"><input type="hidden" name="expected_revision" value="{{ revision }}"><input type="hidden" name="idempotency_key" value="{{ action_key }}"><input type="hidden" name="confirm" value="on"><button class="button primary" type="submit"{% if not executor_online or busy_operation_id %} disabled{% endif %}>确认{{ planned_label }} {{ artifact.version }}</button></form>{% endif %}
+          {% if installation.artifact_id %}<details class="plugin-uninstall"><summary>卸载代码并保留数据</summary><p>先停用所有站点，并核对依赖。卸载会移除入口，保留会话、附件及审计记录。</p><form action="{% url 'console:system_plugin_operation_create' %}" method="post">{% csrf_token %}<input type="hidden" name="action" value="uninstall"><input type="hidden" name="plugin_id" value="{{ artifact.plugin_id }}"><input type="hidden" name="expected_revision" value="{{ revision }}"><input type="hidden" name="idempotency_key" value="uninstall-{{ action_key }}"><label><input type="checkbox" name="confirm" required> 我已核对卸载影响，保留业务数据</label><button class="button neutral" type="submit"{% if not executor_online or busy_operation_id %} disabled{% endif %}>确认卸载代码</button></form></details>{% endif %}
+        </section>
+      </div>
+      <details class="plugin-integrity"><summary>查看制品完整性</summary><code>{{ artifact.package_sha256 }}</code><p>安装执行器会重新检查签名、撤销状态、文件及依赖。</p></details>
+    </section>
+  {% elif mode == 'operations' %}
+    <div class="plugin-table-wrap"><table class="plugin-table"><thead><tr><th>插件 / 操作</th><th>版本</th><th>状态</th><th>提交时间</th><th>记录</th></tr></thead><tbody>{% for row in operations %}<tr><td><strong>{{ row.plugin_id }}</strong><small>{{ row.get_action_display }}</small></td><td>{{ row.artifact.version|default:'—' }}</td><td>{{ row.get_status_display }}</td><td>{{ row.created_at|date:'Y-m-d H:i:s' }}</td><td><a class="button neutral compact" href="{% url 'console:system_plugin_operation' row.pk %}">查看</a></td></tr>{% empty %}<tr><td colspan="5" class="plugin-empty">暂无插件操作记录。</td></tr>{% endfor %}</tbody></table></div>
+    <nav class="plugin-pagination" aria-label="操作记录分页"><span>共 {{ operations.paginator.count }} 条</span><div>{% if operations.has_previous %}<a href="?view=operations&amp;page={{ operations.previous_page_number }}">上一页</a>{% endif %}<span>{{ operations.number }} / {{ operations.paginator.num_pages }}</span>{% if operations.has_next %}<a href="?view=operations&amp;page={{ operations.next_page_number }}">下一页</a>{% endif %}</div></nav>
+  {% elif mode == 'operation' %}
+    <section class="plugin-detail plugin-operation" data-status-url="{{ status_url }}" data-operation-status="{{ operation.status }}">
+      <div class="plugin-detail-title"><div><h3>{{ operation.get_action_display }} · {{ operation.plugin_id }}</h3><p>{{ operation.pk }}</p></div><span class="plugin-badge" data-operation-label>{{ operation.get_status_display }}</span></div>
+      <p class="plugin-current-phase">当前步骤：<strong data-operation-phase>{{ phase_label }}</strong></p><p class="plugin-error" data-operation-error{% if not error_message %} hidden{% endif %}>{{ error_message }}</p><p class="plugin-help" data-operation-connection></p>
+      <table class="plugin-table"><thead><tr><th>时间</th><th>步骤</th><th>记录</th><th>执行尝试</th></tr></thead><tbody>{% for event in events %}<tr><td>{{ event.record.created_at|date:'m-d H:i:s' }}</td><td>{{ event.phase_label }}</td><td>{{ event.label }}</td><td>{{ event.record.epoch }}</td></tr>{% endfor %}</tbody></table>
+      {% if operation.status == 'needs_recovery' %}<form class="plugin-recovery" action="{% url 'console:system_plugin_recovery' operation.pk %}" method="post">{% csrf_token %}<input type="hidden" name="expected_revision" value="{{ revision }}"><input type="hidden" name="idempotency_key" value="{{ action_key }}"><p>恢复会接续原操作，先核对已有步骤，再继续。不会并行启动另一套安装。</p><button class="button primary" type="submit"{% if not executor_online %} disabled{% endif %}>请求核对并恢复</button></form>{% endif %}
+      <a class="button neutral" href="{% url 'console:system_plugin_operation' operation.pk %}">刷新完整记录</a>
+    </section>
+  {% elif mode == 'message' %}<div class="plugin-notice" role="alert"><strong>{{ error_message }}</strong><a href="{% url 'console:system_plugins' %}">返回插件管理</a></div>{% endif %}
+</section>

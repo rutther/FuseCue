@@ -1,0 +1,46 @@
+<section class="cv-workspace" aria-label="会话工作区">
+  <aside class="cv-queue" aria-label="会话队列">
+    <header class="cv-queue-head"><h2>收件箱</h2><span class="cv-muted">{{ page.paginator.count }} 条</span></header>
+    <form method="get" class="cv-search" role="search"><label for="cv-query" class="cv-sr">搜索会话</label><input id="cv-query" type="search" name="q" value="{{ query }}" placeholder="搜索姓名、标识或消息" maxlength="200"><label for="cv-scope" class="cv-sr">会话状态</label><select id="cv-scope" name="scope"><option value="open"{% if scope == 'open' %} selected{% endif %}>进行中</option><option value="closed"{% if scope == 'closed' %} selected{% endif %}>已关闭</option><option value="all"{% if scope == 'all' %} selected{% endif %}>全部状态</option></select><button type="submit" class="button neutral">筛选</button></form>
+    <div class="cv-thread-list">
+      {% for entry in entries %}<a class="cv-thread{% if selected.pk == entry.thread.pk %} is-selected{% endif %}" href="{{ entry.url }}"{% if selected.pk == entry.thread.pk %} aria-current="true"{% endif %}>
+        <div class="cv-thread-title"><strong>{{ entry.thread.display_name|default:entry.thread.external_contact_id }}</strong>{% if entry.thread.unread_count %}<span class="cv-count" aria-label="未读 {{ entry.thread.unread_count }} 条">{{ entry.thread.unread_count }}</span>{% endif %}</div>
+        <div class="cv-thread-account">{{ entry.thread.account.name }} · {{ entry.thread.account.display_identity|default:entry.thread.account.channel }}</div><p>{{ entry.thread.last_message_preview|default:'暂无消息内容' }}</p>
+        <footer><span>{% if entry.thread.status == 'closed' %}已关闭{% elif entry.thread.reply_due %}<span class="cv-due">待回复</span>{% else %}进行中{% endif %} · {{ entry.thread.owner.get_username|default:'未分配' }}</span><time>{{ entry.thread.last_message_at|date:'m-d H:i' }}</time></footer>
+      </a>{% empty %}<div class="cv-empty"><h3>当前没有会话</h3><p>接通渠道账号后，收到的消息会显示在这里。也可以调整筛选条件。</p></div>{% endfor %}
+    </div>
+    <nav class="cv-page" aria-label="会话分页"><span>{% if page.paginator.count %}{{ page.start_index }}–{{ page.end_index }} / {{ page.paginator.count }}{% else %}0 条{% endif %}</span><div>{% if previous_url %}<a href="{{ previous_url }}" aria-label="上一页">上一页</a>{% endif %}<span>{{ page.number }} / {{ page.paginator.num_pages }}</span>{% if next_url %}<a href="{{ next_url }}" aria-label="下一页">下一页</a>{% endif %}</div></nav>
+  </aside>
+  <section class="cv-detail" aria-label="会话详情">
+    {% if selected %}
+    <header class="cv-detail-head"><div><h2>{{ selected.display_name|default:selected.external_contact_id }}</h2><p>{{ selected.account.name }} · {{ selected.account.display_identity|default:selected.account.channel }} <span class="cv-divider">|</span> {{ selected.external_contact_id }}</p></div><div class="cv-actions">
+      {% if can_assign %}<form method="post" action="{{ command_url }}">{% csrf_token %}<input type="hidden" name="action" value="claim"><input type="hidden" name="expected_revision" value="{{ selected.revision }}"><input type="hidden" name="idempotency_key" value="{{ claim_key }}"><button class="button neutral" type="submit">分配给我</button></form>{% endif %}
+      {% if can_reply %}<form method="post" action="{{ command_url }}">{% csrf_token %}<input type="hidden" name="action" value="{% if selected.status == 'closed' %}open{% else %}closed{% endif %}"><input type="hidden" name="expected_revision" value="{{ selected.revision }}"><input type="hidden" name="idempotency_key" value="{{ state_key }}"><button class="button neutral" type="submit">{% if selected.status == 'closed' %}重新打开{% else %}关闭会话{% endif %}</button></form>{% endif %}
+    </div></header>
+    <div class="cv-context"><span>负责人：{{ selected.owner.get_username|default:'未分配' }}</span><span>收件范围：{{ selected.account.inbox.name }}</span><span>{% if selected.status == 'closed' %}当前会话已关闭{% elif selected.reply_due %}等待回复{% else %}暂无待回复{% endif %}</span>{% if selected.unread_count and can_mark_read %}<form method="post" action="{{ command_url }}">{% csrf_token %}<input type="hidden" name="action" value="read"><input type="hidden" name="expected_revision" value="{{ selected.revision }}"><input type="hidden" name="idempotency_key" value="{{ read_key }}"><button class="cv-text-button" type="submit">标为已读（{{ selected.unread_count }}）</button></form>{% endif %}</div>
+    {% if error %}<div class="cv-error" role="alert">{{ error }} {% if command_uncertain %}结果尚未确认；请核对消息，重试将保留原操作标识。{% else %}内容未提交。请核对当前会话后重试。{% endif %}</div>{% endif %}
+    <div class="cv-timeline" aria-label="消息记录">
+      {% if latest_url %}<a class="cv-history" href="{{ latest_url }}">查看最新消息</a>{% endif %}
+      {% if older_url %}<a class="cv-history" href="{{ older_url }}">查看更早消息</a>{% endif %}
+      {% for message in timeline %}<article class="cv-message cv-message-{{ message.direction }}"><header><strong>{% if message.direction == 'internal' %}内部备注 · {{ message.author.get_username }}{% elif message.direction == 'outbound' %}发给客户{% else %}{{ selected.display_name|default:selected.external_contact_id }}{% endif %}</strong><time datetime="{{ message.occurred_at|date:'c' }}">{{ message.occurred_at|date:'Y-m-d H:i' }}</time></header><div class="cv-message-body">{{ message.body|default:'非文本消息' }}</div>{% for attachment in message.visible_attachments %}<p><a href="{{ attachment.url }}">附件 · {{ attachment.name }}</a></p>{% endfor %}{% if message.direction == 'internal' %}<small>仅团队可见</small>{% else %}<small>{{ selected.account.name }}{% if message.direction == 'outbound' %} · <span class="cv-delivery cv-delivery-{{ message.state }}">{% if message.state == 'queued' %}等待发送{% elif message.state == 'sending' %}正在发送{% elif message.state == 'sent' %}服务商已接收{% elif message.state == 'delivered' %}已送达{% elif message.state == 'read' %}已读{% elif message.state == 'failed' %}发送失败{% elif message.state == 'cancelled' %}已取消{% else %}结果未知，请核对，勿重复发送{% endif %}</span>{% endif %}</small>{% endif %}</article>{% empty %}<p class="cv-muted">暂无消息。</p>{% endfor %}
+      {% if newer_url %}<a class="cv-history" href="{{ newer_url }}">查看更新消息</a>{% endif %}
+    </div>
+    <footer class="cv-composer" data-cv-composer data-cv-initial="{{ composer_mode }}">
+      {% if can_reply %}
+      <div class="cv-compose-modes" aria-label="撰写方式" hidden data-cv-mode-picker>
+        {% if can_send %}<button type="button" data-cv-mode="reply" aria-controls="cv-reply-form">回复客户</button>{% endif %}
+        <button type="button" data-cv-mode="note" aria-controls="cv-note-form">内部备注</button>
+        {% if template_url %}<a class="button neutral" href="{{ template_url }}">发送模板</a>{% endif %}
+      </div>
+      {% if can_send %}<form id="cv-reply-form" method="post" action="{{ command_url }}" data-cv-compose="reply">
+        {% csrf_token %}<input type="hidden" name="action" value="reply"><input type="hidden" name="expected_revision" value="{{ reply_revision|default:selected.revision }}"><input type="hidden" name="idempotency_key" value="{{ reply_key }}">
+        <label for="cv-reply">回复客户 <span class="cv-muted">通过 {{ selected.account.name }} 发送</span></label>
+        <textarea id="cv-reply" name="body" rows="3" maxlength="4096" required placeholder="输入发给客户的消息">{{ reply_draft }}</textarea>
+        <div><span class="cv-muted" role="status" data-cv-submit-status>提交后进入发送队列，结果显示在消息记录中。</span><button class="button primary" type="submit">发送回复</button></div>
+      </form>{% else %}<p class="cv-muted">当前不能发送普通回复：请检查账号状态及客户最近消息的回复时限。</p>{% if reply_draft %}<label for="cv-preserved-reply">尚未提交的回复</label><textarea id="cv-preserved-reply" rows="3" readonly>{{ reply_draft }}</textarea>{% endif %}{% endif %}
+      <form id="cv-note-form" method="post" action="{{ command_url }}" data-cv-note data-cv-compose="note">{% csrf_token %}<input type="hidden" name="action" value="note"><input type="hidden" name="expected_revision" value="{{ note_revision|default:selected.revision }}"><input type="hidden" name="idempotency_key" value="{{ note_key }}"><label for="cv-note">内部备注 <span class="cv-muted">仅团队可见，不发送给客户</span></label><textarea id="cv-note" name="body" rows="3" maxlength="20000" required placeholder="记录本次沟通背景或交接信息">{{ note_draft }}</textarea><div><span class="cv-muted" role="status" data-cv-submit-status></span><button class="button primary" type="submit">保存内部备注</button></div></form>
+      {% else %}<p>当前会话为只读。</p>{% endif %}
+    </footer>
+    {% else %}<div class="cv-empty cv-detail-empty"><h2>从左侧选择会话</h2><p>在这里查看消息、分配负责人和记录内部备注。</p></div>{% endif %}
+  </section>
+</section>

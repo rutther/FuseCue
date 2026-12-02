@@ -320,4 +320,4 @@ class FlowWorkspaceTests(TestCase):
             self.assertContains(response, 'href="' + href + '"')
         self.assertContains(response, 'nc-primary-nav')
         self.assertContains(response, 'class="nc-nav-child is-active" href="/admin/marketing/guided-loop/"')
-        self.assertNotContains(response, 'New Crown')
+        self.assertNotContains(response, 'Sample Company')

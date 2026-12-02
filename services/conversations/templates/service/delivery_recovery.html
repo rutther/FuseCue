@@ -1,0 +1,32 @@
+<section class="cv-settings">
+  <style>.cv-recovery-facts{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px 18px;margin:20px 0 24px}.cv-recovery-facts dt{color:#62738d}.cv-recovery-facts dd{margin:0;overflow-wrap:anywhere}.cv-recovery-facts code{font-size:13px}</style>
+  <header class="cv-group-heading"><div><h2>投递核对</h2><p>用已验签的平台回执核对原发送尝试。证据不足时保留未知，不会重新发送。</p></div><a class="button" href="{{ back_url }}">返回运行记录</a></header>
+  {% if error %}<p class="cv-error" role="alert">{{ error }}</p>{% endif %}
+  {% if evidence %}<section class="cv-settings-card" aria-label="原收据与发送证据">
+    <h3>原收据核对</h3><p class="cv-muted">收据 {{ evidence.receipt_key }} · 账号 #{{ evidence.account_id }} · 原绑定 #{{ evidence.binding_id }}</p>
+    {% if evidence.state == 'processed' %}<p role="status">这份收据已处理。后续平台状态请到原消息查看；重复请求不会重新发送。</p>
+    {% else %}<p>{{ evidence.reason }}</p>{% endif %}
+    {% if evidence.can_reconcile %}
+    <dl class="cv-recovery-facts"><dt>原消息 / 尝试</dt><dd>#{{ evidence.message_id }} / #{{ evidence.attempt_id }}</dd>
+      <dt>原客户标识</dt><dd>{{ evidence.recipient }}</dd>
+      <dt>平台消息标识</dt><dd><code>{{ evidence.platform_message_id }}</code></dd>
+      <dt>原发送情况</dt><dd>{% if evidence.attempt_status == 'unknown' %}发送结果未知{% elif evidence.attempt_status == 'claimed' %}原发送尝试尚未确认结果{% else %}原请求已被平台接受{% endif %}</dd>
+      <dt>回执证明</dt><dd>{% if evidence.platform_status == 'read' %}已读{% elif evidence.platform_status == 'delivered' %}已送达{% elif evidence.platform_status == 'sent' %}已发送，尚不能证明送达{% elif evidence.platform_status == 'failed' %}平台报告失败，不能视为已送达{% endif %}</dd></dl>
+    <form method="post" class="cv-switch-form">{% csrf_token %}{{ form.digest }}{{ form.expected_revision }}{{ form.idempotency_key }}{{ form.non_field_errors }}
+      <p>{{ form.confirmed }} {{ form.confirmed.label_tag }}{{ form.confirmed.errors }}</p>
+      <button type="submit" class="button primary">按证据完成核对</button></form>
+    {% endif %}
+  </section>{% endif %}
+  <section class="cv-settings-card"><h3>待核对的平台收据</h3><p class="cv-muted">仅显示当前管理范围内的状态收据；原始回调、凭据和尝试关联口令不在页面展示。</p>
+    <div class="cv-table-wrap"><table><thead><tr><th>接收时间</th><th>原账号 / 绑定</th><th>当前状态</th><th>操作</th></tr></thead><tbody>
+      {% for row in receipts %}<tr><td>{{ row.created_at|date:'Y-m-d H:i:s' }}</td><td>{{ row.binding.account.name }}<small>绑定 #{{ row.binding_id }}</small></td><td>证据待核对</td><td><a class="button" href="{{ row.review_url }}">查看证据</a></td></tr>
+      {% empty %}<tr><td colspan="4" class="cv-empty">当前没有待核对的平台状态收据。</td></tr>{% endfor %}
+    </tbody></table></div>
+    <nav class="cv-page" aria-label="待核对收据分页"><span>第 {{ receipts.start_index }}–{{ receipts.end_index }} 条，共 {{ receipts.paginator.count }} 条</span><div>{% if receipts.has_previous %}<a href="?page={{ receipts.previous_page_number }}">上一页</a>{% endif %}<span>{{ receipts.number }} / {{ receipts.paginator.num_pages }}</span>{% if receipts.has_next %}<a href="?page={{ receipts.next_page_number }}">下一页</a>{% endif %}</div></nav>
+  </section>
+  <section class="cv-settings-card"><h3>发送结果未知 · {{ unknown_count }} 条</h3><p class="cv-muted">没有充分平台证据的原尝试继续保留未知，不按超时认定失败，也不解除原绑定保护。最多展示25条。</p>
+    <div class="cv-table-wrap"><table><thead><tr><th>原账号</th><th>消息 / 发送尝试</th><th>情况</th></tr></thead><tbody>
+      {% for attempt in unknown_attempts %}<tr><td>{{ attempt.message.conversation.account.name }}</td><td>#{{ attempt.message_id }} / #{{ attempt.pk }}</td><td>结果未知，等待可核验平台证据</td></tr>{% empty %}<tr><td colspan="3" class="cv-empty">当前可见范围内没有结果未知的发送。</td></tr>{% endfor %}
+    </tbody></table></div>
+  </section>
+</section>

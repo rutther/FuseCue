@@ -1,0 +1,9 @@
+[project]
+name = "siteos-whatsapp"
+version = "0.1.0"
+description = "Independent WhatsApp adapter for the SiteOS conversations plugin"
+requires-python = ">=3.12"
+dependencies = ["Django>=5.2,<5.3", "siteos-conversations>=1.1,<2"]
+
+[tool.siteos]
+package = "siteos_whatsapp"

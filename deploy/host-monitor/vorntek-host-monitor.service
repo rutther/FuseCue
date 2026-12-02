@@ -1,0 +1,29 @@
+[Unit]
+Description=Vorntek host resource sampler
+After=local-fs.target
+RequiresMountsFor=/var/lib/siteos-host-monitor
+
+[Service]
+Type=simple
+User=vorntek-monitor
+Group=vorntek-monitor
+EnvironmentFile=/etc/vorntek/host-monitor.env
+ExecStart=/usr/bin/python3 -B /usr/local/lib/vorntek-monitor/sampler.py --state /var/lib/siteos-host-monitor --root-uuid ${ROOT_UUID} $EXTRA_MONITOR_ARGS
+Restart=on-failure
+RestartSec=5
+Nice=10
+UMask=0022
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+ProtectSystem=strict
+ReadWritePaths=/var/lib/siteos-host-monitor
+ReadOnlyPaths=/var/lib/siteos-host-monitor/settings
+ProtectHome=yes
+PrivateTmp=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_UNIX
+
+[Install]
+WantedBy=multi-user.target

@@ -40,6 +40,7 @@ def configure_compatibility_settings(settings):
     # Keep expensive password hashing in production and native acceptance;
     # repeated role/HTTP fixtures do not need production work-factor costs.
     settings.PASSWORD_HASHERS = ['django.contrib.auth.hashers.MD5PasswordHasher']
+    settings.SITEOS_SERVICE_CONNECTOR_TEST = True
 
 
 def main():
@@ -62,6 +63,7 @@ def main():
     })
     os.chdir(CRM)
     sys.path.insert(0, str(CRM))
+    sys.path.insert(0, str(ROOT/'plugins'/'siteos-conversations-connector'/'src'))
 
     def guarded(original):
         def call(sock, address, *extra):

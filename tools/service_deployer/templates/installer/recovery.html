@@ -1,0 +1,41 @@
+{% extends "installer/base.html" %}
+{% block head %}{% if pending %}<meta http-equiv="refresh" content="3">{% endif %}{% endblock %}
+{% block content %}
+<a href="/operations/{{ operation.id }}/">返回原安装任务</a>
+<h1 class="page-title">安装恢复</h1>
+<p>核对与恢复都使用原任务；刷新页面不会重复执行。</p>
+<div class="grid">
+  <section class="paper" aria-labelledby="recovery-heading">
+    <span class="status-tag">{% if recovery.kind == 'review' %}核对原安装{% else %}确认恢复{% endif %}</span>
+    <h2 id="recovery-heading" class="state-title">{{ status_label }}</h2>
+    {% if pending %}
+      <p role="status">{% if recovery.status == 'queued' %}请求已保存，等待部署代理处理。{% else %}部署代理正在处理本次请求，暂时不需要其他操作。{% endif %}此页会自动更新，也可以手动刷新。</p>
+      <a class="button secondary" href="/recovery/{{ recovery.id }}/">刷新进度</a>
+    {% elif can_confirm %}
+      <p>原环境已核对。确认后将继续本次安装，保留原配置与已写入的数据。</p>
+      <dl class="facts">
+        <div><dt>数据库步骤</dt><dd>{% if summary.migrations_complete %}已核对，迁移完整{% else %}已核对，待继续后续迁移{% endif %}</dd></div>
+        <div><dt>管理员与工作区</dt><dd>{% if summary.initialization == 'initialized' %}原初始化记录已核对{% else %}尚未初始化，继续原配置{% endif %}</dd></div>
+      </dl>
+      <div class="notice">核对结果有时效，确认前还会重新检查原任务和实际环境。</div>
+      <form method="post" action="/recovery/{{ recovery.id }}/confirm/" class="actions">{% csrf_token %}<button type="submit">确认恢复</button></form>
+    {% elif expired or recovery.error_code == 'review_expired' %}
+      <div class="notice warning" role="status">核对结果已过期。请重新核对原任务，再确认恢复。</div>
+    {% elif recovery.status == 'succeeded' and recovery.kind == 'confirm' %}
+      <p>恢复确认已记录，请回到原任务查看后续安装结果。</p>
+      <a class="button" href="/operations/{{ operation.id }}/">查看原任务</a>
+    {% elif recovery.status == 'needs_recovery' %}
+      <div class="notice warning" role="status">上一次请求没有确认完成。保留原请求，重试会先核对原结果；不会另建安装。</div>
+    {% elif recovery.status == 'failed' %}
+      <div class="notice warning" role="status">{% if recovery.error_code == 'request_expired' %}请求等待时间过长，尚未执行。可以重试本次请求。{% else %}本次请求未完成，请返回原任务核对。{% endif %}</div>
+    {% else %}
+      <p>原任务状态已经更新，请返回原任务查看。</p>
+      <a class="button" href="/operations/{{ operation.id }}/">查看原任务</a>
+    {% endif %}
+    {% if can_retry %}<form method="post" action="/recovery/{{ recovery.id }}/retry/" class="actions">{% csrf_token %}<button type="submit">重试本次请求</button></form>{% endif %}
+    {% if can_review_again %}<form method="post" action="/operations/{{ operation.id }}/recovery/" class="actions">{% csrf_token %}<input type="hidden" name="request_key" value="{{ review_request_key }}"><button type="submit">重新核对原安装</button></form>{% endif %}
+    <details class="technical"><summary>查看任务编号</summary><dl><dt>原安装任务</dt><dd><code>{{ operation.id }}</code></dd><dt>本次请求</dt><dd><code>{{ recovery.id }}</code></dd></dl></details>
+  </section>
+  <aside class="paper"><h2>本次恢复</h2><dl><dt>目标服务器</dt><dd>{{ operation.plan.instance_id }}</dd><dt>处理范围</dt><dd>仅当前原安装任务</dd></dl><ol><li>核对实际环境</li><li>确认继续原任务</li><li>查看安装与就绪结果</li></ol><p>恢复使用原配置。不会要求你重新填写管理员密码或选择另一处数据库。</p></aside>
+</div>
+{% endblock %}

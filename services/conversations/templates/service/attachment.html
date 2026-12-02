@@ -1,0 +1,6 @@
+<section class="cv-settings">
+  <header class="cv-group-heading"><div><h2>{{ attachment.filename }}</h2><p>此附件仅当前收件范围内的成员可访问。</p></div><a class="button neutral" href="{% url 'conversations:inbox' site_id=workspace.pk %}?thread={{ attachment.message.conversation_id }}">返回会话</a></header>
+  {% if error %}<p class="cv-error" role="alert">{{ error }}</p>{% endif %}
+  <p>附件尚未保存到本服务。读取成功后会保存在私有目录，下次可直接下载；平台已过期或无法读取时会明确提示。</p>
+  {% if can_fetch %}<form method="post">{% csrf_token %}<button type="submit" class="button primary">从平台读取并下载</button></form>{% else %}<p>请让有回复权限的成员先读取此附件。</p>{% endif %}
+</section>

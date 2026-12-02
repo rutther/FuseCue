@@ -5,9 +5,9 @@
             <i data-lucide="x" aria-hidden="true"></i>
         </button>
     {% endif %}
-    <a class="nc-brand" href="{{ console_home_url|default:'/admin/workbench/' }}" aria-label="{{ brand_name }} 后台首页">
-        <img src="{% static 'console/vorntekLogo.png' %}" alt="" width="34" height="34">
-        <span><strong>{{ brand_name }}</strong><small>获客与销售运营</small></span>
+    <a class="nc-brand" href="{{ console_brand.home_url|default:'/admin/workbench/' }}" aria-label="{{ brand_name }} 后台首页">
+        <img src="{{ console_brand.logo_url }}" alt="" width="34" height="34">
+        <span><strong>{{ brand_name }}</strong><small>{{ console_brand.subtitle }}</small></span>
     </a>
 
     <nav class="nc-primary-nav" aria-label="主导航">

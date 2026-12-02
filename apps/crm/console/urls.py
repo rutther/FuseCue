@@ -4,6 +4,7 @@ from . import marketing_views
 from . import marketing_integration_views
 from . import flow_workspace_views
 from . import flow_runtime_views
+from . import routing_canvas_views
 from . import marketing_guided_loop_views
 from . import sales_views
 from . import lead_views_v2
@@ -15,12 +16,32 @@ from . import notification_views
 from . import task_views_v2
 from . import workbench_views
 from . import whatsapp_views_v2
+from . import customer_reference_views
 from . import customer_pool_views
 from . import customer_pool_exports
 
 app_name = 'console'
 
+from . import host_monitor_views
+from pluginhost import manager_views as plugin_manager_views
+from pluginhost.service_install.urls import urlpatterns as service_install_patterns
+
 urlpatterns = [
+    *service_install_patterns,
+    path('sales/customer-pool/references/', customer_reference_views.customer_references, name='customer_references'),
+    path('releases/articles/isolated/<path:artifact>', views.article_isolated_file, name='article_isolated_file'),
+    path('system/branding/', views.system_branding, name='system_branding'),
+    path('marketing/guided-loop/canvas/', routing_canvas_views.routing_canvas, name='routing_canvas'),
+    path('system/monitor/', host_monitor_views.dashboard, name='system_monitor'),
+    path('system/monitor/resources/', host_monitor_views.resources, name='system_monitor_resources'),
+    path('system/monitor/settings/', host_monitor_views.configuration, name='system_monitor_configuration'),
+    path('system/plugins/', plugin_manager_views.manager, name='system_plugins'),
+    path('system/plugins/upload/', plugin_manager_views.upload, name='system_plugin_upload'),
+    path('system/plugins/operations/', plugin_manager_views.operation_create, name='system_plugin_operation_create'),
+    path('system/plugins/site-operations/', plugin_manager_views.site_operation_create, name='system_plugin_site_operation_create'),
+    path('system/plugins/operations/<uuid:operation_id>/', plugin_manager_views.operation_detail, name='system_plugin_operation'),
+    path('system/plugins/operations/<uuid:operation_id>/recover/', plugin_manager_views.recovery, name='system_plugin_recovery'),
+    path('system/plugins/<str:plugin_id>/', plugin_manager_views.detail, name='system_plugin_detail'),
     path('', views.home, name='home'),
     path('workbench/', workbench_views.workbench, name='workbench'),
     path('marketing/guided-loop/', flow_workspace_views.flow_workspace, name='marketing_guided_loop'),

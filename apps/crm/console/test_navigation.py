@@ -1,4 +1,5 @@
 from pathlib import Path
+import re
 from unittest.mock import Mock
 
 from django.conf import settings
@@ -143,7 +144,7 @@ class CanonicalNavigationTests(SimpleTestCase):
         system_item = next(item for item in system_navigation if item['key'] == 'system')
         self.assertEqual(
             [child['key'] for child in system_item['children']],
-            ['system_users', 'system_teams', 'system_email', 'system_data_governance'],
+            ['system_plugins', 'system_monitor', 'system_users', 'system_teams', 'system_branding', 'system_email', 'system_data_governance'],
         )
         self.assertEqual(
             [child['key'] for child in system_item['children'] if child['active']],
@@ -239,7 +240,7 @@ class NavigationResponsiveCssTests(SimpleTestCase):
         self.assertIn('class="nc-nav-children" role="group"', canonical_partial)
         self.assertIn('data-nc-sidebar-collapse', canonical_partial)
         self.assertIn('data-resource-nav-close', canonical_partial)
-        self.assertIn("static 'console/vorntekLogo.png'", canonical_partial)
+        self.assertIn('{{ console_brand.logo_url }}', canonical_partial)
         self.assertNotIn('class="sidebar"', legacy_shell)
         self.assertNotIn('class="nav"', legacy_shell)
         self.assertNotIn('id="toggleNav"', legacy_shell)
@@ -248,8 +249,9 @@ class NavigationResponsiveCssTests(SimpleTestCase):
         self.assertNotIn('data-nc-sidebar-collapse', shell_script)
         self.assertNotIn("localStorage.getItem('nc-sidebar-collapsed')", shell_script)
         self.assertIn("console/v2/shell.js' %}?v=20261020-unified2", v2_shell)
-        self.assertIn('20261020-hk-sync1', flow_workspace)
-        self.assertNotIn('20261011-guided-frontend-r4', flow_workspace)
+        bundle_versions = re.findall(r"console/flow-workspace/app\.(css|js)' %\}\?v=([\w.-]+)", flow_workspace)
+        self.assertEqual([ext for ext, _ in bundle_versions], ['css', 'js'])
+        self.assertEqual(bundle_versions[0][1], bundle_versions[1][1])
 
 
 class CanonicalNavigationQueryTests(TestCase):

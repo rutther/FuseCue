@@ -1,7 +1,7 @@
-from django.test import SimpleTestCase
+from django.test import TestCase
 
 
-class LoginUiTests(SimpleTestCase):
+class LoginUiTests(TestCase):
     def test_login_page_uses_branded_lead_workspace_ui(self):
         response = self.client.get('/admin/login/')
 
@@ -10,6 +10,6 @@ class LoginUiTests(SimpleTestCase):
         self.assertContains(response, '员工登录')
         self.assertContains(response, '/static/console/vorntekLogo.png')
         self.assertContains(response, 'Vorntek')
-        self.assertNotContains(response, 'New Crown')
+        self.assertNotContains(response, 'Sample Company')
         self.assertContains(response, 'console/admin-auth.css')
         self.assertNotContains(response, '企业网站控制平面')

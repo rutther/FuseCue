@@ -1,0 +1,51 @@
+.route-tools{display:flex;flex-wrap:wrap;align-items:center;gap:14px;margin:16px 0}.route-tools select,.route-tools input[type=search]{border:1px solid #b9c8da;background:white;color:#18334c;border-radius:6px;padding:8px 12px;font:inherit}.route-paper{height:clamp(460px,66vh,850px);border:1px solid #cdd9e3;border-radius:8px;background:#f8fafc;overflow:hidden}.route-card{width:190px;height:66px;box-sizing:border-box;display:flex;flex-direction:column;justify-content:center;gap:4px;padding:9px 15px;background:white;border:1px solid #98aec6;border-radius:8px;box-shadow:0 2px 5px #18334c0c;position:relative}.route-card strong,.route-card small{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}.route-card small,.route-caption{color:#53687b}.route-card i{position:absolute;right:4px;top:4px;width:8px;height:8px;border-radius:50%;background:#c89226}.route-card i[data-status="运行中"]{background:#138454}.route-card i[data-status="已暂停"]{background:#7e8a9a}.route-card i[data-status="已应用"]{background:#5478a2}.selected>.route-card{border-color:#2163b6;outline:1px solid #2163b6}.route-lane,.route-guide{position:absolute;pointer-events:none}.route-lane{top:-35px;white-space:nowrap;color:#38536a}.route-guide{border-top:1px dashed #ca4776}.route-caption,.route-empty{margin:12px 0}.route-paper .react-flow__edge-path{stroke:#6887ab;stroke-width:1.6}
+.route-workspace{padding:clamp(16px,2vw,32px)}.route-workspace h1{font-size:26px;margin:0 0 18px}.route-glyph{position:absolute;left:10px;top:19px;width:27px;height:27px;border-radius:6px;display:grid;place-items:center;color:#526b83;background:#edf2f7}.route-glyph[data-platform=meta]{background:#e9f1ff;color:#1763d1}.route-card{padding-left:45px}.route-card i[data-status="未使用"]{background:#b7c1cd}.route-card strong{font-size:14px}.route-card small{font-size:12px}
+
+.guide-list-filters .guide-view-switch{display:inline-flex;gap:2px;background:#e9eef5;border:1px solid #d4deeb;border-radius:8px;padding:3px;flex-shrink:0}
+.guide-view-switch button{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border:0;border-radius:5px;background:transparent;color:#50647d;font:inherit;font-size:13px;cursor:pointer;white-space:nowrap}
+.guide-view-switch button[aria-pressed=true]{background:white;color:#1757ad;box-shadow:0 1px 3px #233e6529;font-weight:650}
+.guide-view-switch button:focus-visible,.guide-list-start summary:focus-visible{outline:2px solid #1767d2;outline-offset:2px}
+.guide-list-filters:has(.guide-view-switch){display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.guide-list-filters:has(.guide-view-switch)>span{margin-left:auto}
+.guide-list-start summary{cursor:pointer;font-weight:600}
+.guide-relations{background:#fff;border:1px solid #d5deea;border-radius:8px;overflow:hidden}
+.guide-relations .route-paper{border:0;border-radius:0;height:clamp(450px,58vh,760px)}
+.relation-tools,.relation-global{display:flex;align-items:center;gap:18px;padding:10px 14px;font-size:13px;border-bottom:1px solid #e1e7ef;flex-wrap:wrap}
+.relation-tools label{display:inline-flex;align-items:center;gap:7px}
+.relation-choices{display:flex;align-items:center;flex-wrap:wrap;gap:4px}
+.relation-choices button{max-width:100%;overflow-wrap:anywhere;border:1px solid transparent;border-radius:6px;padding:6px 10px;line-height:1.4;background:transparent;color:#405473;font:inherit;cursor:pointer}
+.relation-choices button:hover{background:#f1f5fb}
+.relation-choices button[aria-pressed=true]{border-color:#c3d7fa;background:#edf4ff;color:#174d9b;font-weight:600}
+.relation-choices button:focus-visible{outline:2px solid #1767d2;outline-offset:1px}
+.relation-global{background:#f4f7fb}
+.guide-relations .route-card i:is([data-status="未生效"],[data-status="已归档"],[data-status="运行未开启"]){background:#8391a1}
+
+.route-card strong a{color:inherit;text-decoration:none}.route-card strong a:hover{text-decoration:underline}.route-card strong a:focus-visible{outline:2px solid #1767d2;outline-offset:-2px}
+
+.guide-relations .route-paper{min-height:510px}
+/* The fixed sidebar already reserves its own column in the console grid. */
+html:has(body.nc-flow-workspace){margin-left:0}
+
+.guide-filter-picker{position:relative;width:155px}
+.guide-filter-trigger,.guide-filter-menu button{font:inherit;cursor:pointer;color:#263d58}
+.guide-filter-trigger{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:44px;padding:8px 12px;background:white;border:1px solid #cfdaea;border-radius:7px}
+.guide-filter-trigger svg{color:#61758c}
+.guide-filter-trigger:hover,.guide-filter-trigger[aria-expanded=true]{border-color:#7b9fda}
+.guide-filter-trigger[aria-expanded=true] svg{transform:rotate(180deg)}
+.guide-filter-trigger:focus-visible{outline:2px solid #2167c7;outline-offset:2px}
+.guide-filter-menu{position:absolute;z-index:10;inset:calc(100% + 5px) auto auto 0;min-width:100%;width:max-content;box-sizing:border-box;padding:5px;border:1px solid #cfdaea;border-radius:10px;background:#fff;box-shadow:0 6px 22px #203c621f}
+.guide-filter-menu button{display:grid;align-items:center;grid-template-columns:18px 1fr 16px;gap:9px;width:100%;padding:9px 10px;border:0;border-radius:6px;background:transparent;text-align:left;white-space:nowrap}
+.guide-filter-menu button:hover{background:#f2f5f9}
+.guide-filter-menu button[aria-checked=true]{color:#1755ab;background:#eaf2ff}
+.guide-filter-menu button:focus-visible{outline:2px solid #6790c7;outline-offset:-2px}
+
+.route-paper .route-menu{position:fixed;z-index:1000;width:220px;max-width:calc(100vw - 16px);box-sizing:border-box;padding:0;border:1px solid #cbd7e5;border-radius:10px;background:#fff;box-shadow:0 6px 24px #203c6229;color:#203750;overflow:hidden}
+.route-menu-head{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border-bottom:1px solid #dce4ed}
+.route-menu-head strong{font-size:14px;line-height:1.45;overflow-wrap:anywhere}
+.route-paper .route-menu button.route-menu-close{display:grid;place-items:center;flex:none;width:26px;height:26px;padding:0;border:1px solid #d8e1eb;border-radius:50%;background:#f7f9fc;color:#526780;cursor:pointer}
+.route-paper .route-menu button.route-menu-close:hover{background:#e6ecf4;color:#1e3552}
+.route-paper .route-menu .route-menu-action{box-sizing:border-box;display:flex;align-items:center;justify-content:space-between;gap:12px;margin:5px;width:calc(100% - 10px);padding:8px 9px;border:0;border-radius:6px;background:white;font:inherit;font-size:14px;text-decoration:none;color:#1657ad;cursor:pointer}
+.route-paper .route-menu .route-menu-action:hover,.route-menu .route-menu-action:focus-visible{background:#edf4ff}
+.route-menu :is(a,button):focus-visible{outline:2px solid #346ec1;outline-offset:-2px}
+.route-menu small{display:block;padding:10px 12px;color:#53687b}
+.route-inspector,.route-hint{padding:10px 16px;border-bottom:1px solid #d7e2ed}.route-inspector header,.route-rule{display:flex;align-items:center;gap:16px;justify-content:space-between}.route-inspector header span,.route-hint{font-size:13px;color:#526781}.route-inspector summary,.route-page-pick{cursor:pointer;color:#245dae}.route-inspector details,.route-rule,.route-rule-confirm{margin-top:6px}.route-rule-confirm button{margin:5px 6px 0 0}.route-rule{max-width:420px}.route-page-pick{padding:0;text-align:left;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:inherit}

@@ -1,0 +1,43 @@
+{
+  "schemaVersion": 1,
+  "assets": [
+    {
+      "id": 1,
+      "type": "image",
+      "title": "Inspect vision station",
+      "publicPath": "/assets/vorntek/inspect.png"
+    },
+    {
+      "id": 2,
+      "type": "image",
+      "title": "Measure dimensional bench",
+      "publicPath": "/assets/vorntek/measure.png"
+    },
+    {
+      "id": 3,
+      "type": "image",
+      "title": "Assemble modular workstation",
+      "publicPath": "/assets/vorntek/assemble.png"
+    },
+    {
+      "id": 4,
+      "type": "image",
+      "title": "Convey roller module",
+      "publicPath": "/assets/vorntek/convey.png"
+    },
+    {
+      "id": 5,
+      "type": "image",
+      "title": "Trace identification station",
+      "publicPath": "/assets/vorntek/mark.png"
+    },
+    {
+      "id": 6,
+      "type": "image",
+      "title": "Connect data acquisition unit",
+      "publicPath": "/assets/vorntek/connect.png"
+    }
+  ],
+  "threeDProfiles": [],
+  "threeDPlacements": []
+}

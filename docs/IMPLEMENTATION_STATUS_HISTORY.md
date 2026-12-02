@@ -376,7 +376,7 @@ Observed 2026-09-21. **Public source pre-release; full goal acceptance remains o
   and is repeated by full-history CI. Pattern scanning is
   not a substitute for final human provenance/license review; see the
   [source-history record](review/SOURCE_HISTORY_REVIEW_20260921.md).
-- Read-only production comparison uses the Hong Kong `filline.com` stack as the
+- Read-only production comparison uses the reference production installation as the
   business reference. The [106-path parity ledger](PRODUCTION_PARITY.md)
   classifies every post-baseline production change as generic, pending article
   review, private/excluded, correction-required or host-specific/replaced. No

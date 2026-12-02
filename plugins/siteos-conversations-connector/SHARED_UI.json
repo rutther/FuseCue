@@ -1,0 +1,20 @@
+{
+  "scope": "generated identical presentation assets; no ORM dependency",
+  "files": [
+    {
+      "source": "assets/workspace.css",
+      "target": "assets/workspace.css",
+      "sha256": "ae35b30150269ee1beaad86ce3645b73b4c8011e0fa154bd5d8be80615cfa605"
+    },
+    {
+      "source": "assets/workspace.js",
+      "target": "assets/workspace.js",
+      "sha256": "cb48b11612ea950d66e30e724b31b8400d1a9d427a63d32365abfa96aa115848"
+    },
+    {
+      "source": "src/siteos_conversations/templates/siteos_conversations/inbox.html",
+      "target": "src/siteos_conversation_connector/templates/siteos_conversation_connector/shared_inbox.html",
+      "sha256": "e972e7e44c4f410a18f1d3979f45c0fa3f283f002ecd7c4a734dd9f663876ea8"
+    }
+  ]
+}

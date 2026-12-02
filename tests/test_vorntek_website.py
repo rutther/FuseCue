@@ -128,6 +128,9 @@ class VorntekWebsiteTests(unittest.TestCase):
         pages = list(SITE.rglob('*.html'))
         manifest=json.loads((SITE/'corporate-build.json').read_text(encoding='utf-8'))
         expected={route if route.endswith('.html') else (route+'/' if route else '')+'index.html' for route in manifest['routes']}
+        snapshot = set(json.loads((SITE/'snapshot-routes.json').read_text(encoding='utf-8')))
+        self.assertFalse(expected & snapshot)
+        expected.update(snapshot)
         self.assertEqual({path.relative_to(SITE).as_posix() for path in pages},expected)
         for path in pages:
             with self.subTest(page=str(path.relative_to(SITE))):
@@ -136,7 +139,7 @@ class VorntekWebsiteTests(unittest.TestCase):
                 parser.feed(source)
                 self.assertEqual(parser.h1, 1)
                 self.assertEqual(len(parser.ids), len(set(parser.ids)))
-                for old in ('New Crown', 'filline.com', 'bottles/hour', 'newcrownmachine'):
+                for old in ('Legacy Sample Co', 'legacy.example.invalid', 'bottles/hour'):
                     self.assertNotIn(old.lower(), source.lower())
                 self.assertIn('Vorntek', source)
                 for ref in parser.refs:
@@ -193,7 +196,9 @@ class VorntekWebsiteTests(unittest.TestCase):
             shutil.copytree(ROOT/'apps/crm/console/static/console/vendor/model-viewer',target/'apps/crm/console/static/console/vendor/model-viewer')
             subprocess.run([sys.executable, str(target/'scripts/build_vorntek_site.py')], check=True, capture_output=True)
             built = target/'apps/website'
-            self.assertEqual({str(p.relative_to(built)) for p in built.rglob('*.html')},
-                             {str(p.relative_to(SITE)) for p in SITE.rglob('*.html')})
-            for path in SITE.rglob('*.html'):
-                self.assertEqual(path.read_text(encoding='utf-8'), (built/path.relative_to(SITE)).read_text(encoding='utf-8'))
+            generated = {p.relative_to(built).as_posix() for p in built.rglob('*.html')}
+            snapshot = set(json.loads((SITE/'snapshot-routes.json').read_text(encoding='utf-8')))
+            published = {p.relative_to(SITE).as_posix() for p in SITE.rglob('*.html')}
+            self.assertEqual(generated, published - snapshot)
+            for name in generated:
+                self.assertEqual((SITE/name).read_text(encoding='utf-8'), (built/name).read_text(encoding='utf-8'))

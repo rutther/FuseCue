@@ -6,6 +6,9 @@ content delivery, roles and recovery tooling.
 
 [中文说明](README.zh-CN.md)
 
+[Install and operate optional plugins](deploy/plugins/README.md) ·
+[Host resource monitoring](deploy/host-monitor/README.md)
+
 The replaceable industrial company example includes six equipment concepts,
 application pages, engineering guides, product models and inquiry forms. The
 application supports configurable business fields rather than fixed industry

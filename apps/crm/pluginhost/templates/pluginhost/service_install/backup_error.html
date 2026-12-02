@@ -1,0 +1,4 @@
+<section class="service-install"><header class="si-heading"><h1>备份与恢复</h1></header><section class="si-paper">
+{% if unavailable %}<h2>结果暂时无法确认</h2><p role="status">目标代理暂时不可达或响应无法核对。保留原请求，先查回结果；不会自动创建另一个任务。</p>{% else %}<h2>提交范围或页面状态已变化</h2><p role="alert">请返回当前实例的备份记录重新核对。未向替换后的实例提交原操作。</p>{% endif %}
+<div class="si-actions">{% if intent %}<form method="post" action="{{ submit_url }}">{% csrf_token %}<input type="hidden" name="intent" value="{{ intent }}">{% if backup_id %}<div class="si-check"><input id="confirm-backup-retry" name="confirmed" value="yes" type="checkbox" required><label for="confirm-backup-retry">确认查回并沿用原核对请求。</label></div>{% endif %}<button class="button primary" type="submit">查回本次请求</button></form>{% endif %}<a href="{{ history_url }}">返回备份记录</a></div>
+</section></section>

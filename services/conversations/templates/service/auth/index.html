@@ -1,0 +1,9 @@
+{% include 'service/auth/styles.html' %}
+<div class="auth-page">
+<div class="auth-heading"><div><h1>API 客户端</h1><p>管理哪些系统可以连接此工作区，以及它们能访问的收件范围。</p></div><a class="button primary" href="{% url 'conversations:api_client_create' site_id=workspace.pk %}">创建客户端</a></div>
+<section class="paper table-paper" aria-label="当前工作区的 API 客户端">
+{% if rows %}<table><thead><tr><th style="width:30%">客户端 / 类型</th><th style="width:22%">状态</th><th style="width:33%">授权范围</th><th style="width:15%">操作</th></tr></thead><tbody>
+{% for row in rows %}<tr><td><strong>{{ row.application.name }}</strong><small>{{ row.application.get_kind_display }}</small></td><td><span class="status{% if row.application.enabled and row.grant.enabled %} ready{% endif %}">{% if not row.application.enabled %}客户端已停用{% elif not row.grant.enabled %}此工作区授权已暂停{% else %}允许连接{% endif %}</span></td><td>{% if row.grant.all_inboxes %}全部收件箱（含以后新增）{% else %}{{ row.grant.inbox_ids|length }} 个指定收件箱{% endif %}<small>{{ row.grant.scopes|length }} 项能力 · 授权版本 {{ row.grant.revision }}</small></td><td><a class="button neutral" href="{% url 'conversations:api_client' site_id=workspace.pk key=row.application.key %}">管理</a></td></tr>{% endfor %}
+</tbody></table>{% else %}<div class="auth-empty"><h2>还没有连接此工作区的客户端</h2><p>网站后台需要人员委托客户端；自动读取面板的程序使用机器连接。创建后仍需在目标系统配置，不代表对方已经接通。</p></div>{% endif %}
+</section><p class="auth-help">此处的授权只规定客户端的上限。人员操作还受其当前团队角色限制；机器连接不能代替人员发送消息、添加备注或分配会话。</p>
+</div>

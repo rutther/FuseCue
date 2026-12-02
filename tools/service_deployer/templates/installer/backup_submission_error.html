@@ -1,0 +1,7 @@
+{% extends "installer/base.html" %}
+{% block content %}<a href="{{ base_url }}">← 返回备份记录</a><div class="paper page-title">
+<h1>{% if invalid %}无法提交本次操作{% else %}暂时未收到处理结果{% endif %}</h1>
+{% if invalid %}<p>原任务状态、提交范围或确认内容已变化。请返回原记录重新核对；不会另建备份或覆盖旧任务。</p>
+{% else %}<p>部署代理暂时不可达，无法确定刚才的请求是否已被接收。使用原请求标识查回，不要另建备份。</p>
+<form method="post" action="{{ request.path }}">{% csrf_token %}<input type="hidden" name="request_key" value="{{ request_key }}">{% if resume_action %}<input type="hidden" name="confirmed" value="yes">{% endif %}<button type="submit">查回本次请求</button></form>{% endif %}
+</div>{% endblock %}

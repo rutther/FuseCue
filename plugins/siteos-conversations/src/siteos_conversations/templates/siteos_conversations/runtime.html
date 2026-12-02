@@ -1,0 +1,11 @@
+<section class="cv-settings">
+  <header class="cv-group-heading"><div><h2>运行记录</h2><p>查看当前收件范围内已经提交的会话操作与消息事件。</p></div>{% if delivery_recovery_url %}<a class="button" href="{{ delivery_recovery_url }}">投递核对</a>{% endif %}</header>
+  <div class="cv-table-wrap"><table>
+    <thead><tr><th>时间</th><th>事件</th><th>关联对象</th><th>诊断</th></tr></thead>
+    <tbody>{% for event in events %}<tr>
+      <td>{{ event.created_at|date:'Y-m-d H:i:s' }}</td><td>{{ event.label }}</td><td>{{ event.subject_label }}</td>
+      <td><details><summary>查看诊断</summary><p>类型：<code>{{ event.event_type }}</code></p><p>标识：<code>{{ event.event_key }}</code></p></details></td>
+    </tr>{% empty %}<tr><td colspan="4" class="cv-empty">暂无运行记录。</td></tr>{% endfor %}</tbody>
+  </table></div>
+  <nav class="cv-page" aria-label="运行记录分页"><span>第 {{ events.start_index }}–{{ events.end_index }} 条，共 {{ events.paginator.count }} 条</span><div>{% if events.has_previous %}<a href="?page={{ events.previous_page_number }}">上一页</a>{% endif %}<span>{{ events.number }} / {{ events.paginator.num_pages }}</span>{% if events.has_next %}<a href="?page={{ events.next_page_number }}">下一页</a>{% endif %}</div></nav>
+</section>

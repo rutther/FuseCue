@@ -92,12 +92,12 @@ CONTENT_VIEW_NAMES = frozenset({
     'three_d_profile_create', 'three_d_profile_edit', 'three_d_profile_preview', 'three_d_placement_create',
     'three_d_placement_edit', 'asset_upload', 'asset_import_path', 'asset_file',
     'releases', 'release_build_preview', 'article_release_preview',
-    'article_preview_file', 'website_candidate_build', 'website_candidate_select',
+    'article_preview_file', 'article_isolated_file', 'website_candidate_build', 'website_candidate_select',
     'website_candidate_deploy',
 })
 MARKETING_VIEW_NAMES = frozenset({
     'marketing_integrations', 'marketing_integration_create',
-    'marketing_guided_loop', 'marketing_plans',
+    'routing_canvas', 'marketing_guided_loop', 'marketing_plans',
     'flow_workspace_collection', 'flow_workspace_item',
     'flow_runtime_item', 'flow_runtime_checks',
     'marketing_guided_loop_create', 'marketing_guided_loop_detail',
@@ -116,7 +116,7 @@ SYSTEM_VIEW_NAMES = frozenset({
     'notification_reconcile',
     'privacy_request_export', 'privacy_request_execute',
     'retention_policy_data', 'retention_policy_update', 'retention_policy_execute',
-    'system_email', 'smtp_settings', 'system_data_governance',
+    'system_branding', 'system_email', 'smtp_settings', 'system_data_governance',
     'system_users', 'system_user_create', 'system_user_edit', 'system_teams',
     'system_team_create', 'system_team_edit',
 })
@@ -149,7 +149,7 @@ SALES_VIEW_NAMES = frozenset({
     'customer_pool', 'customer_pool_detail', 'customer_pool_manual_create',
     'customer_pool_claim', 'customer_pool_bulk_claim', 'customer_pool_bulk_review', 'customer_pool_assign',
     'customer_pool_release', 'customer_pool_template',
-    'customer_pool_import', 'customer_pool_review', 'customer_pool_archive',
+    'customer_references', 'customer_pool_import', 'customer_pool_review', 'customer_pool_archive',
     'customer_pool_restore', 'customer_pool_contact_search',
     'customer_pool_export', 'customer_pool_export_download',
     'customer_pool_export_retry', 'customer_pool_export_cancel',

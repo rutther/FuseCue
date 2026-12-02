@@ -1,0 +1,11 @@
+<section class="service-install">
+<header class="si-heading"><div><h1>应用版本与升级记录</h1><p>{{ target.label }} · {{ deployment_id }}</p></div><a href="{{ back_url }}">返回安装与维护</a></header>
+<p><a href="{{ authority_url }}">管理升级维护授权</a></p>
+<section class="si-paper"><h2>当前版本 {{ current_version }}</h2>
+{% if upgrade_choices %}<p>升级会短暂暂停会话服务，完成备份、版本核验后恢复。网站其他业务不在本次升级范围内。</p><p>首次操作请先通过上方入口登记限定版本的维护授权，再返回此页。</p>
+{% for choice in upgrade_choices %}<form method="post" action="{{ create_url }}" class="si-paper">{% csrf_token %}<input type="hidden" name="intent" value="{{ choice.intent }}"><h3>升级到 {{ choice.version }}</h3><label><input type="checkbox" name="confirmed" value="yes" required> 我已核对目标版本，同意短暂维护升级</label><div class="si-actions"><button class="button primary" type="submit">开始升级</button></div></form>{% endfor %}{% endif %}
+{% if maintenance_pending %}<p class="si-notice si-warning">应用已更新，原容量维护尚未结束。先查看原请求，不要再次升级。</p>{% elif not upgrade_available %}<p class="si-notice">此部署暂未开放新升级。你仍可查看原记录并核对待处理请求。</p>{% endif %}
+{% if entries %}<div class="si-table si-backup-table"><table><thead><tr><th scope="col">原请求</th><th scope="col">目标版本 / 摘要</th><th scope="col">状态</th><th scope="col">操作</th></tr></thead><tbody>
+{% for row in entries %}<tr><td>{{ row.kind_label }}<small>{{ row.created_label }}</small></td><td>{{ row.target_label }}</td><td>{{ row.label }}</td><td><a href="{{ row.detail_url }}">查看原请求</a></td></tr>{% endfor %}
+</tbody></table></div>{% if next_url %}<p class="si-actions"><a href="{{ next_url }}">更早的记录</a></p>{% endif %}
+{% else %}<div class="si-backup-empty"><h2>还没有升级记录</h2><p>此处只显示该部署的真实请求，不会自动创建升级。</p></div>{% endif %}</section></section>

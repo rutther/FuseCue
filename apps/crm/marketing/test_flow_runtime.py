@@ -84,6 +84,26 @@ class FlowRuntimeTests(TestCase):
         self.assertEqual(state['runtimeState'], 'not_applied')
         self.assertIsNone(state['activeRevision'])
 
+    def test_page_target_change_validates_form_and_keeps_other_paths(self):
+        _, before = self.applied()
+        scope = before['activeRevision']['scope']
+        change = dict(expectedFlowVersion=before['flowVersion'],
+                      expectedRevision=before['activeRevision']['key'],
+                      formId=self.form.pk, included=True)
+        catalog = {'available': True, 'version': 'synthetic',
+                   'pages': [{'path': path, 'formCodes': codes} for path, codes in
+                             [('/', []), ('/contact/', [self.form.code]),
+                              ('/fr/contact/', [self.form.code]), ('/other/', [])]]}
+        with patch('marketing.flow_runtime.credential_available', return_value=True), \
+                patch('marketing.pixel_catalog.pixel_catalog', return_value=catalog):
+            with self.assertRaises(ValidationError):
+                self.act('set_submission_page', path='/other/', **change)
+            saved = self.act('set_submission_page', path='/fr/contact/', **change)
+            self.assertEqual(saved['activeRevision']['scope'],
+                             {**scope, 'leadPaths': ['/contact/', '/fr/contact/']})
+            with self.assertRaises(self.runtime().RuntimeConflict):
+                self.act('set_submission_page', path='/fr/contact/', **change)
+
     def test_dependencies_inspect_current_and_draft_without_contacts_or_delivery_claims(self):
         self.prepared()
         self.form.notify_emails = 'synthetic-only@example.invalid'

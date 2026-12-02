@@ -237,8 +237,11 @@ LEGACY_SECTION_DOMAIN = {
     'releases': 'content',
     'content': 'content',
     'system': 'system',
+    'system_plugins': 'system',
+    'system_monitor': 'system',
     'system_users': 'system',
     'system_teams': 'system',
+    'system_branding': 'system',
     'system_email': 'system',
     'system_data_governance': 'system',
     'smtp_settings': 'system',
@@ -359,7 +362,7 @@ def content_navigation_entries(
     return entries
 
 
-def build_navigation(active_key: str, user) -> list[dict[str, object]]:
+def build_navigation(active_key: str, user, *, plugin_site_id=None) -> list[dict[str, object]]:
     """Return the canonical role- and capability-aware navigation payload."""
 
     active_domain = active_domain_key(active_key)
@@ -432,8 +435,11 @@ def build_navigation(active_key: str, user) -> list[dict[str, object]]:
             ]
         elif domain.key == 'system':
             system_entries = (
+                ('system_plugins', '插件管理', 'console:system_plugins', '插件安装、版本与运行状态'),
+                ('system_monitor', '运维监控', 'console:system_monitor', '主机资源与采样记录'),
                 ('system_users', '账号与角色', 'console:system_users', '后台身份、角色与登录状态'),
                 ('system_teams', '销售团队', 'console:system_teams', '团队范围、成员与业务占用'),
+                ('system_branding', '品牌设置', 'console:system_branding', '后台名称、标志与页面标题'),
                 ('system_email', '邮件投递', 'console:system_email', '发件服务、密钥与运行状态'),
                 ('system_data_governance', '数据治理', 'console:system_data_governance', '隐私执行、数据保留与审计证据'),
             )
@@ -448,4 +454,11 @@ def build_navigation(active_key: str, user) -> list[dict[str, object]]:
                 for key, label, route_name, description in system_entries
             ]
         navigation.append(item)
+    from pluginhost.navigation import navigation_entries
+    plugins = navigation_entries(user, active_route=active_key, site_id=plugin_site_id)
+    if any(item['active'] for item in plugins):
+        for item in navigation:
+            item['active'] = False
+    insertion = next((index + 1 for index, item in enumerate(navigation) if item['key'] == 'sales'), 1)
+    navigation[insertion:insertion] = plugins
     return navigation

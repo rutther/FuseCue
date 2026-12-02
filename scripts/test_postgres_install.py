@@ -442,9 +442,16 @@ store_secret(secret_key='synthetic-upgrade-vault',plaintext='synthetic-test-valu
                             sql.SQL(',').join(map(sql.Identifier,columns)),sql.Identifier(table))
                         state[table]=[hashlib.sha256(row[0].encode()).hexdigest() for row in conn.execute(statement)]
                     return state
+                def recorded_migrations():
+                    return set(conn.execute('SELECT app, name FROM django_migrations').fetchall())
+
+                existing_migrations = recorded_migrations()
+                plugin_migrations = {('pluginhost', path.stem) for path in
+                                     (CRM / 'pluginhost/migrations').glob('[0-9]*.py')}
                 before_upgrade=original_rows()
                 require_schema_contract(manage('initialize_database','--apply',db='newcrown_public_upgrade'))
                 after_upgrade=original_rows()
+                assert recorded_migrations() == existing_migrations | plugin_migrations, 'Unexpected Django migration ledger changes'
                 differences=[{'table':table,'before_rows':len(before_upgrade[table]),'after_rows':len(after_upgrade[table])}
                              for table in before_upgrade if before_upgrade[table]!=after_upgrade[table]]
                 report['public_upgrade_differences']=differences
@@ -797,6 +804,9 @@ for username,role in [('local-admin','system_admin'),('local-sales','sales')]:
                 with connect('newcrown_http_test') as conn:
                     browser_rows = conn.execute("SELECT count(*) FROM lead_submission WHERE email='browser-local-check@example.invalid'").fetchone()[0]
                 report['browser_review_submission_count'] = browser_rows
+            run([sys.executable, ROOT/'scripts/check_rule_mail_fixture.py'],
+                db='newcrown_http_test', contains='single handoff and privacy redaction passed')
+            checked('postgres_rule_mail_owner_single_handoff_and_privacy_redaction')
         # Exercise the added importer against the actual SQL constraints, not
         # merely SQLite's generated model tables. This cluster is exclusively
         # synthetic; ordinary application role still cannot create databases.

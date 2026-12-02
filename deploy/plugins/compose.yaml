@@ -1,0 +1,23 @@
+services:
+  crm:
+    command: [python, manage.py, plugin_supervisor, --config, /app/plugin-service.json]
+    environment:
+      SITEOS_PLUGIN_CONTROL_PLANE_ONLY: "1"
+    volumes:
+      - plugin_control:/app/plugin-control
+
+  plugin-installer:
+    extends:
+      file: compose.yaml
+      service: exports
+    command: [python, manage.py, plugin_worker, --socket, /app/plugin-control/supervisor.sock]
+    environment:
+      SITEOS_PLUGIN_CONTROL_PLANE_ONLY: "1"
+    volumes:
+      - plugin_control:/app/plugin-control
+    depends_on:
+      crm:
+        condition: service_started
+
+volumes:
+  plugin_control:

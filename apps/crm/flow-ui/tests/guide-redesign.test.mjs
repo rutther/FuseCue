@@ -56,7 +56,12 @@ test('real HTTP body timeout releases App save lock and retry confirms the same 
  // leaving enough headroom for a contended container host to accept and read
  // the request body before the client aborts it. The assertion below is about
  // replay/idempotency, not whether the event loop can schedule within 500 ms.
- const api=createApiClient({apiUrl:'/test-api/',csrfToken:'synthetic-test-only',timeoutMs:2000},(url,init)=>fetch(origin+url,init));
+ const endpoint={apiUrl:'/test-api/',csrfToken:'synthetic-test-only'};
+ const transport=(url,init)=>fetch(origin+url,init);
+ // Only the save response is deliberately stalled. The setup and independent
+ // read-back exercise the normal client timeout, including on shared runners.
+ const api=createApiClient(endpoint,transport);
+ api.command=createApiClient({...endpoint,timeoutMs:2000},transport).command;
  globalThis.location=window.location;window.scrollTo=()=>{};
  window.history.replaceState(null,'','#/flow/guide-one?view=tasks&node=website');
  const root=createRoot(document.getElementById('root'));

@@ -33,7 +33,11 @@ class EmailDeliveryConfig:
 
     @property
     def ready(self) -> bool:
-        if not self.enabled or self.error:
+        return self.enabled and self.configured
+
+    @property
+    def configured(self) -> bool:
+        if self.error:
             return False
         if self.backend != SMTP_BACKEND:
             return True

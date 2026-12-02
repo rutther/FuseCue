@@ -1,0 +1,98 @@
+---
+import { createHash } from 'node:crypto';
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+import {
+  freePages, getArticleCoverImage, getCtasForContext, getHomePage, getMenu,
+  getRouteSeo, getStaticRouteEntries, getThreeDPlacement, pathToRouteParam,
+  publicLink, site,
+} from '../lib/release/snapshot';
+
+export function getStaticPaths() {
+  const entries = getStaticRouteEntries();
+  for (const locale of site.locales) {
+    const page = getHomePage(locale.localeCode);
+    if (page && page.route.locale === locale.localeCode) {
+      entries.push({kind: page.route.routeType, path: page.route.path, route: page.route, page, article: null});
+    }
+  }
+  const seen = new Set<string>();
+  return entries.map(entry => {
+    const route = pathToRouteParam(entry.path);
+    if (!route || seen.has(route) || route.split('/').some(part => part === '.' || part === '..' || !part)) {
+      throw Error('Duplicate or invalid release route');
+    }
+    seen.add(route);
+    return { params: { route }, props: { entry } };
+  });
+}
+const { entry } = Astro.props;
+function assetUrl(name: string) {
+  const content = readFileSync(resolve('../website', name), 'utf8').replace(/\r\n/g, '\n');
+  return '/' + name + '?v=' + createHash('sha256').update(content).digest('hex').slice(0, 12);
+}
+const {route, page, article} = entry;
+const locale = site.locales.find(row => row.localeCode === route.locale)!;
+const menu = getMenu('header', locale.localeCode);
+const seo = getRouteSeo(route);
+const config = page?.config ?? {};
+const kind = page?.templateKey;
+const image = article ? getArticleCoverImage(article) : publicLink(config.image);
+const placement = getThreeDPlacement(String(config.slotCode ?? ''));
+const model = publicLink(placement?.modelUrl ?? config.model);
+const title = article?.title || page?.title || route.title;
+const summary = page?.summary || article?.excerpt;
+const actions = getCtasForContext({locale: route.locale, pageType: route.routeType, path: entry.path}, 'primary');
+const catalogue = freePages.filter(item => item.route.locale===route.locale && item.templateKey==='product');
+const labels = {
+  fr: ['Envoyer la demande', 'Réessayer', 'J’accepte le traitement de cette demande.', 'Confidentialité', 'Chargement du formulaire…'],
+  ar: ['إرسال الطلب', 'إعادة المحاولة', 'أوافق على حفظ هذا الطلب لمعالجته والرد عليه.', 'الخصوصية', 'جارٍ تحميل النموذج…'],
+  en: ['Send inquiry', 'Retry', 'I agree to this request being stored for a response.', 'Privacy', 'Loading form…'],
+};
+const ui = labels[route.locale as keyof typeof labels] || labels.en;
+const alternatives = site.locales.flatMap(row => {
+  const candidate = entry.path.replace('/'+route.locale+'/', '/'+row.localeCode+'/');
+  const present = getStaticRouteEntries().some(item => item.path === candidate) || getHomePage(row.localeCode)?.route.path === candidate;
+  return present ? [{...row, href:candidate}] : [];
+});
+---
+<!doctype html>
+<html lang={locale.localeCode} dir={locale.direction} data-release-locale={route.locale}>
+  <head>
+    <meta charset="utf-8"/><meta name="viewport" content="width=device-width,initial-scale=1"/>
+    <title>{seo.title} · {site.name}</title><meta name="description" content={seo.description}/><meta name="robots" content={seo.robots}/>
+    {publicLink(route.canonicalUrl) && <link rel="canonical" href={publicLink(route.canonicalUrl)}/>}
+    {alternatives.map(row => <link rel="alternate" hreflang={row.localeCode} href={row.href}/>)}
+    <link rel="stylesheet" href={assetUrl('styles.css')}/><link rel="icon" href="/assets/vorntek/vorntekLogo.png"/>
+    <script is:inline defer src={assetUrl('assets/meta-pixel.js')}></script>
+    <script is:inline defer src={assetUrl('app.js')}></script>
+    {kind==='contact' && <script is:inline defer src={assetUrl('inquiry-form.js')}></script>}
+    {model && <script is:inline type="module" src="/assets/3d/vendor/model-viewer/4.4.0/model-viewer.min.js"></script>}
+  </head>
+  <body>
+    <header class="site-header">
+      <a class="brand" href={'/'+locale.localeCode+'/'}><img src="/assets/vorntek/vorntekLogo.png" width="185" height="34" alt={site.name}/></a>
+      <nav>{menu?.items.filter(item=>publicLink(item.href)).map(item=><a href={publicLink(item.href)}>{item.label}</a>)}</nav>
+      <div class="header-actions">{alternatives.map(row=><a href={row.href} lang={row.localeCode} hreflang={row.localeCode} aria-current={row.localeCode===route.locale?'page':undefined}>{row.label}</a>)}</div>
+    </header>
+    <main id="main">
+      <section class="locale-hero"><h1>{title}</h1>{summary && <p class="locale-lead">{summary}</p>}
+      {kind!=='contact' && actions.map(action=><a class="button primary" href={publicLink(action.targetUrl)}>{action.label}</a>)}
+      </section>
+      {kind==='home' && <section class="section family-section"><div class="product-grid">
+        {catalogue.map(item=><a class="product-card" href={item.route.path}><img src={publicLink(item.config.image)} alt="" loading="lazy"/><div class="card-copy"><h3>{item.title}</h3><p>{item.summary}</p></div></a>)}
+      </div></section>}
+      {kind!=='home' && image && <div class="locale-reading"><img class="article-cover" src={image} alt={title}/></div>}
+      {model && <section class="locale-reading"><model-viewer src={model} alt={title} camera-controls touch-action="pan-y" loading="lazy" style="width:100%;height:420px"></model-viewer></section>}
+      {article && <article class="article-body locale-reading locale-reading--single">{article.bodyMarkdown.split(/\n\s*\n/).map(paragraph=><p>{paragraph}</p>)}</article>}
+      {page?.body?.sections?.map(section=><section class="locale-reading"><h2>{section.title}</h2><p>{section.body}</p></section>)}
+      {kind==='contact' && <section class="locale-reading locale-reading--single"><form id="project-form" data-configured-form data-form-code={String(config.formCode)} novalidate>
+        <div class="form-grid" data-inquiry-fields></div><label class="honeypot" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"/></label>
+        <label class="consent"><input type="checkbox" name="consent" required/>{ui[2]} <a href="/privacy/">{ui[3]}</a></label>
+        <button type="submit" class="button primary" disabled>{ui[0]}</button><button type="button" class="button secondary" data-form-retry hidden>{ui[1]}</button>
+        <div role="status" aria-live="polite" tabindex="-1" data-form-status>{ui[4]}</div>
+      </form></section>}
+    </main>
+    <footer class="site-footer"><div class="footer-bottom"><a href="/">{site.name}</a><a href="/privacy/">{ui[3]}</a></div></footer>
+  </body>
+</html>

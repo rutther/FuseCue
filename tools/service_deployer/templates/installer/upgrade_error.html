@@ -1,0 +1,3 @@
+{% extends "installer/base.html" %}{% block content %}<div class="page-title"><h1>{% if unavailable %}暂时无法确认原升级状态{% else %}本次核对未提交{% endif %}</h1></div>
+<section class="paper"><p role="alert">{% if unavailable %}代理暂不可达、版本尚未开放此功能，或状态正在变化。请先查回原记录，不要创建替代升级。{% else %}确认内容、当前会话或原任务状态已变化。请返回原记录重新核对。{% endif %}</p>
+{% if unavailable and intent %}<form method="post" action="{{ submit_url }}">{% csrf_token %}<input type="hidden" name="intent" value="{{ intent }}"><input type="hidden" name="confirmed" value="yes"><button type="submit">查回这次提交结果</button></form>{% endif %}<p class="actions"><a href="{{ back_url }}">返回原记录</a></p></section>{% endblock %}

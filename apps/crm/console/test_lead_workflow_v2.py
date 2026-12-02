@@ -399,7 +399,10 @@ class LeadWorkflowV2UnitTests(SimpleTestCase):
         self.assertEqual(result.task_id, None)
 
 
-class LeadWorkflowV2RollbackTests(TransactionTestCase):
+from pluginhost.tests.database import SiteSchemaMixin
+
+
+class LeadWorkflowV2RollbackTests(SiteSchemaMixin, TransactionTestCase):
     reset_sequences = False
 
     def test_failure_after_a_submission_save_rolls_back_the_whole_transaction(self):

@@ -1,0 +1,12 @@
+services:
+  crm:
+    volumes:
+      - type: bind
+        source: /var/lib/siteos-host-monitor
+        target: /var/lib/siteos-host-monitor
+        read_only: true
+        bind: {create_host_path: false}
+      - type: bind
+        source: /var/lib/siteos-host-monitor/settings
+        target: /var/lib/siteos-host-monitor/settings
+        bind: {create_host_path: false}

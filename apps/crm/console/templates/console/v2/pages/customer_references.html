@@ -1,0 +1,76 @@
+{% extends 'console/v2/base.html' %}
+{% block title %}历史资料 · {{ console_brand.browser_title|default:'Vorntek 后台' }}{% endblock %}
+{% block extra_head %}<style>.nc-reference-coordinate,.nc-reference-type{white-space:nowrap!important}.nc-reference-value{white-space:pre-wrap;overflow-wrap:anywhere}</style>{% endblock %}
+{% block breadcrumb %}<a href="{{ workspace.pool_url }}">客户公海</a><strong>历史资料</strong>{% endblock %}
+{% block content %}
+<div class="container-xl">
+  <h1 class="page-title mb-3">历史资料</h1>
+  <p class="text-secondary">保存原始证据和来源。资料归属待确认，不代表新增客户、已联系或已核验。公式仅显示原文，不计算。</p>
+  <section class="card mb-3"><div class="card-body">
+    <form method="post" enctype="multipart/form-data">{% csrf_token %}<input type="hidden" name="action" value="preview">
+      <label class="form-label" for="reference-file">Excel 工作簿，或包含多个工作簿的 ZIP 包（最多 20 MB）</label>
+      <input class="form-control mb-3" id="reference-file" type="file" name="file" accept=".zip,.xlsx" required>
+      <button class="btn btn-primary" type="submit">生成资料预览</button>
+    </form>
+  </div></section>
+  {% if workspace.selected %}
+  <section class="card mb-3"><div class="card-body">
+    <h2 class="card-title">{{ workspace.selected.original_name }}</h2>
+    <p>{{ workspace.selected.counts_json.reference_versions }} 个资料版本 · {{ workspace.selected.counts_json.source_sheets }} 处表来源 · 新增客户 0</p>
+    {% if workspace.selected.status == 'succeeded' %}<p>资料已保存。各项处理状态见下方，关联不代表已核验或允许联系。</p>{% else %}
+    <p>当前为预览，尚未确认保存。</p>
+    <form method="post">{% csrf_token %}<input type="hidden" name="action" value="confirm"><input type="hidden" name="batch_id" value="{{ workspace.selected.pk }}"><button class="btn btn-primary" type="submit">确认保存资料（不创建客户）</button></form>
+    {% endif %}
+  </div></section>
+  {% if workspace.can_review and workspace.selected.status == 'succeeded' %}
+  <p>本批资料：待确认 {{ workspace.review_counts.unassigned }} · 公共参考 {{ workspace.review_counts.public_reference }} · 已关联 {{ workspace.review_counts.linked }}；当前筛选 {{ workspace.rows.paginator.count }} 项。</p>
+  <form method="get" class="d-flex gap-2 mb-3">
+    <input type="hidden" name="batch" value="{{ workspace.selected.pk }}"><input type="hidden" name="company_query" value="{{ workspace.company_query }}">
+    <label class="form-label" for="reference-state">资料分类</label>
+    <select class="form-select" id="reference-state" name="review_filter"><option value="all"{% if workspace.review_filter == 'all' %} selected{% endif %}>全部资料</option><option value="unassigned"{% if workspace.review_filter == 'unassigned' %} selected{% endif %}>待确认</option><option value="public_reference"{% if workspace.review_filter == 'public_reference' %} selected{% endif %}>公共参考</option><option value="linked"{% if workspace.review_filter == 'linked' %} selected{% endif %}>已关联客户</option></select><button class="btn btn-outline-primary" type="submit">筛选</button>
+  </form>
+  <form method="get" class="card card-body mb-3">
+    <input type="hidden" name="review_filter" value="{{ workspace.review_filter }}">
+    <input type="hidden" name="batch" value="{{ workspace.selected.pk }}"><input type="hidden" name="page" value="{{ workspace.rows.number }}">
+    <label class="form-label" for="reference-company-query">查找需要关联的客户</label>
+    <input class="form-control mb-2" id="reference-company-query" name="company_query" value="{{ workspace.company_query }}" maxlength="200" placeholder="输入企业名称">
+    <button class="btn btn-outline-primary" type="submit">查找客户</button>
+    <small class="text-secondary">最多显示50个匹配项，请使用明确企业名称。选择前核对身份，不能仅凭名称相似关联。</small>
+  </form>{% endif %}
+  {% for row in workspace.rows %}
+  <section class="card mb-3" id="reference-{{ row.pk }}"><div class="card-body">
+    <h2 class="card-title">{{ row.payload_json.version.sheet }} <span class="badge bg-yellow-lt">{{ row.review_label }}</span></h2>
+    {% for company in row.linked_customers %}<p>关联客户：<a href="{% url 'console:customer_pool_detail' company.pk %}">{{ company.name }}</a> · {{ company.country }}</p>{% endfor %}
+    <details><summary>查看原始单元格</summary><div class="table-responsive"><table class="table table-vcenter"><thead><tr><th>单元格</th><th>类型</th><th>原始内容</th></tr></thead><tbody>
+    {% for cell in row.payload_json.version.cells %}<tr><td class="nc-reference-coordinate">{{ cell.coordinate }}</td><td class="nc-reference-type">{% if cell.type == 'f' %}公式（未计算）{% else %}{{ cell.type }}{% endif %}</td><td class="nc-reference-value">{{ cell.value|default_if_none:'' }}</td></tr>{% endfor %}
+    </tbody></table></div></details>
+    <details><summary>查看 {{ row.payload_json.version.origins|length }} 处来源</summary><ul>{% for source in row.payload_json.version.origins %}<li class="text-break">{{ source.sheet }} · SHA-256 {{ source.sha256 }}</li>{% endfor %}</ul></details>
+    {% if workspace.can_review and row.result_json.retained %}
+    <details class="mt-3"{% if row.review_failed %} open{% endif %}><summary>处理资料归属</summary>
+      <form method="post" class="mt-3">{% csrf_token %}
+        <input type="hidden" name="action" value="review"><input type="hidden" name="row_id" value="{{ row.pk }}"><input type="hidden" name="revision" value="{{ row.result_json.review_revision|default:0 }}">
+        <label class="form-label" for="review-status-{{ row.pk }}">处理方式</label>
+        <select class="form-select mb-2" id="review-status-{{ row.pk }}" name="review_status"><option value="unassigned"{% if row.draft_status == 'unassigned' %} selected{% endif %}>保留待确认</option><option value="public_reference"{% if row.draft_status == 'public_reference' %} selected{% endif %}>公共参考（不归属于客户）</option><option value="linked"{% if row.draft_status == 'linked' %} selected{% endif %}>关联已确认的客户</option></select>
+        <label class="form-label" for="review-company-{{ row.pk }}">关联客户（仅“关联”时选择，可多选）</label>
+        <select class="form-select mb-2" id="review-company-{{ row.pk }}" name="company_ids" multiple size="3">{% for company in row.company_choices %}<option value="{{ company.pk }}"{% if company.pk in row.draft_ids %} selected{% endif %}>{{ company.name }} · {{ company.country }} · #{{ company.pk }}</option>{% endfor %}</select>
+        {% if not row.company_choices %}<p class="text-secondary">请先在上方按企业名称查找；无匹配时不要猜测关联。</p>{% endif %}
+        <label class="form-label" for="review-reason-{{ row.pk }}">处理依据（必填）</label><textarea class="form-control mb-2" id="review-reason-{{ row.pk }}" name="reason" minlength="5" maxlength="2000" required>{{ row.draft_reason }}</textarea>
+        <button class="btn btn-primary" type="submit">保存分类与依据</button>
+      </form>
+    </details>
+    {% endif %}
+    {% if row.result_json.review_history %}<details class="mt-2"><summary>处理历史（{{ row.result_json.review_history|length }}次）</summary><ol>{% for item in row.result_json.review_history %}<li>{{ item.at }} · 操作者 #{{ item.actor_id }} · {% if item.status == 'linked' %}关联客户{% elif item.status == 'public_reference' %}公共参考{% else %}待确认{% endif %} · {{ item.reason }}{% if item.company_ids %} · 客户编号 {{ item.company_ids|join:', ' }}{% endif %}</li>{% endfor %}</ol></details>{% endif %}
+  </div></section>{% empty %}<p class="alert alert-info">当前分类没有资料，可切换“全部资料”查看。</p>{% endfor %}
+  <nav class="mb-3" aria-label="资料版本分页">第 {{ workspace.rows.number }} / {{ workspace.rows.paginator.num_pages }} 页
+    {% if workspace.previous_url %}<a class="btn btn-outline-secondary" href="{{ workspace.previous_url }}">上一页</a>{% endif %}
+    {% if workspace.next_url %}<a class="btn btn-outline-secondary" href="{{ workspace.next_url }}">下一页</a>{% endif %}
+  </nav>{% endif %}
+  <section class="card"><div class="card-header"><h2 class="card-title">资料批次</h2></div><div class="list-group list-group-flush">
+    {% for batch in workspace.history %}<a class="list-group-item list-group-item-action" href="?batch={{ batch.pk }}">{{ batch.original_name }} · {% if batch.status == 'succeeded' %}已保存（查看各项处理状态）{% else %}待确认保存{% endif %}</a>{% empty %}<p class="card-body text-secondary">尚无历史资料批次。</p>{% endfor %}
+  </div></section>
+  <nav class="mt-3" aria-label="资料批次分页">
+    {% if workspace.history.has_previous %}<a href="?history_page={{ workspace.history.previous_page_number }}">较新批次</a>{% endif %}
+    {% if workspace.history.has_next %}<a href="?history_page={{ workspace.history.next_page_number }}">较早批次</a>{% endif %}
+  </nav>
+</div>
+{% endblock %}

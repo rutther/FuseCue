@@ -3,7 +3,7 @@ from __future__ import annotations
 from types import SimpleNamespace
 from unittest.mock import Mock, patch
 
-from django.test import SimpleTestCase, override_settings
+from django.test import SimpleTestCase, TestCase, override_settings
 from django.urls import reverse
 
 from .marketing_forms import MarketingIntegrationEditorForm
@@ -74,7 +74,7 @@ def meta_leadgen_integration(config: dict | None = None) -> SimpleNamespace:
 
 
 @override_settings(NEWCROWN_ALLOW_EXTERNAL_IO=True)
-class PublicMeasurementConfigTests(SimpleTestCase):
+class PublicMeasurementConfigTests(TestCase):
     @patch('marketing.public_config.MarketingIntegration.objects')
     def test_public_config_only_exposes_enabled_valid_tag(self, objects):
         integration = google_integration(

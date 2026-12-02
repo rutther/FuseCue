@@ -1,0 +1,128 @@
+<section class="editor-shell system-branding-shell" data-branding-workspace data-default-logo-url="/static/console/vorntekLogo.png">
+    <form method="post" class="branding-layout" novalidate>
+        {% csrf_token %}
+        {{ branding_form.version }}
+
+        <div class="branding-main">
+            {% if branding_form.non_field_errors %}
+                <div class="form-errors" role="alert">
+                    <strong>当前设置尚未保存</strong>
+                    {% for error in branding_form.non_field_errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+                </div>
+            {% endif %}
+
+            <section class="editor-card branding-card">
+                <div class="editor-card-head">
+                    <div>
+                        <h2>品牌信息</h2>
+                        <p>显示在后台左上角和登录页。名称应便于员工识别当前系统，不影响官网内容。</p>
+                    </div>
+                </div>
+                <div class="branding-fields">
+                    <label class="field field-block">
+                        <span class="field-label">{{ branding_form.name.label }}</span>
+                        {{ branding_form.name }}
+                        <small class="field-help">最多 40 个字符，例如公司简称或系统名称。</small>
+                        {% for error in branding_form.name.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+                    </label>
+                    <label class="field field-block">
+                        <span class="field-label">{{ branding_form.subtitle.label }}</span>
+                        {{ branding_form.subtitle }}
+                        <small class="field-help">一句话说明这个后台的用途。</small>
+                        {% for error in branding_form.subtitle.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+                    </label>
+                    <label class="field field-block">
+                        <span class="field-label">{{ branding_form.browser_title.label }}</span>
+                        {{ branding_form.browser_title }}
+                        <small class="field-help">显示在浏览器标签页；页面名称会自动排在前面。</small>
+                        {% for error in branding_form.browser_title.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+                    </label>
+                </div>
+            </section>
+
+            <section class="editor-card branding-card">
+                <div class="editor-card-head branding-card-head-action">
+                    <div>
+                        <h2>标志与入口</h2>
+                        <p>从本站图片素材中选择品牌标志；不选择时继续使用当前系统默认标志。</p>
+                    </div>
+                    <a class="button neutral compact" href="{{ branding_asset_upload_url }}" target="_blank" rel="noopener">上传新图片</a>
+                </div>
+                <div class="branding-fields">
+                    <label class="field field-block">
+                        <span class="field-label">{{ branding_form.logo_asset.label }}</span>
+                        <select name="logo_asset" id="id_logo_asset">
+                            <option value="" data-logo-url="/static/console/vorntekLogo.png"{% if not branding_form.logo_asset.value %} selected{% endif %}>使用系统默认标志</option>
+                            {% with selected_logo=branding_form.logo_asset.value|stringformat:"s" %}
+                                {% for asset in branding_logo_assets %}
+                                    <option value="{{ asset.pk }}" data-logo-url="{{ asset.public_path }}"{% if asset.pk|stringformat:"s" == selected_logo %} selected{% endif %}>{{ asset.title|default:asset.original_name }}</option>
+                                {% endfor %}
+                            {% endwith %}
+                        </select>
+                        <small class="field-help">支持素材库中的有效图片；建议使用正方形 PNG 或 SVG 风格图形。</small>
+                        {% for error in branding_form.logo_asset.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+                    </label>
+                    <label class="field field-block">
+                        <span class="field-label">{{ branding_form.home_url.label }}</span>
+                        {{ branding_form.home_url }}
+                        <small class="field-help">点击左上角品牌后进入的本站后台路径，例如 /admin/workbench/。</small>
+                        {% for error in branding_form.home_url.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+                    </label>
+                </div>
+            </section>
+
+            <div class="branding-savebar">
+                <div>
+                    <strong>保存后立即统一生效</strong>
+                    <span>旧后台、新后台和登录页会读取同一份品牌设置。</span>
+                </div>
+                <button type="submit" class="button primary">保存品牌设置</button>
+            </div>
+        </div>
+
+        <aside class="branding-preview-column">
+            <section class="branding-preview-card" aria-labelledby="branding-preview-title">
+                <div class="branding-preview-heading">
+                    <div>
+                        <span>实时预览</span>
+                        <h2 id="branding-preview-title">后台左上角</h2>
+                    </div>
+                    <span class="branding-preview-status" data-branding-status>已同步</span>
+                </div>
+                <div class="branding-preview-shell">
+                    <div class="branding-preview-brand">
+                        <img src="{{ branding_current.logo_url }}" alt="" data-branding-logo>
+                        <span>
+                            <strong data-branding-name>{{ branding_form.name.value|default:'Vorntek' }}</strong>
+                            <small data-branding-subtitle>{{ branding_form.subtitle.value|default:'获客与销售运营' }}</small>
+                        </span>
+                    </div>
+                    <div class="branding-preview-nav">
+                        <span class="is-active">工作台</span>
+                        <span>销售</span>
+                        <span>营销</span>
+                        <span>系统</span>
+                    </div>
+                </div>
+                <div class="branding-browser-preview">
+                    <span class="branding-browser-dot"></span>
+                    <span data-branding-browser-title>系统品牌 - {{ branding_form.browser_title.value|default:'Vorntek 后台' }}</span>
+                </div>
+            </section>
+
+            <section class="editor-card branding-impact-card">
+                <div class="editor-card-head">
+                    <div>
+                        <h2>影响范围</h2>
+                        <p>只修改后台识别信息，不会修改官网品牌、CRM 数据或营销闭环配置。</p>
+                    </div>
+                </div>
+                <ul>
+                    <li><strong>后台导航</strong><span>名称、说明、标志与链接</span></li>
+                    <li><strong>登录页面</strong><span>统一使用相同品牌</span></li>
+                    <li><strong>浏览器标签</strong><span>统一页面后缀</span></li>
+                </ul>
+            </section>
+        </aside>
+    </form>
+</section>

@@ -2971,7 +2971,7 @@
 }
 
 /* Marketing event operations vertical slice.  These rules only compose the
-   existing Tabler shell and New Crown tokens; they do not introduce a second
+   existing Tabler shell and shared theme tokens; they do not introduce a second
    component or color system. */
 .nc-event-workspace {
     width: 100%;

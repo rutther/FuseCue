@@ -6,7 +6,12 @@ from console import health as console_health
 from console import views as console_views
 from leads import webhooks as lead_webhooks
 
+from pluginhost.sdk import urlpatterns as plugin_patterns
+from pluginhost.service_install.authority_views import MaintenanceLogoutView
+
 urlpatterns = [
+    path('admin/plugins/', include((plugin_patterns('admin'), 'plugin_admin'), namespace='plugin_admin')),
+    path('api/plugins/', include((plugin_patterns('api'), 'plugin_api'), namespace='plugin_api')),
     path('healthz/', console_health.healthz, name='healthz'),
     path('', RedirectView.as_view(url='/admin/', permanent=False)),
     path(
@@ -19,7 +24,7 @@ urlpatterns = [
     ),
     path(
         'admin/logout/',
-        auth_views.LogoutView.as_view(next_page='/admin/login/'),
+        MaintenanceLogoutView.as_view(next_page='/admin/login/'),
         name='logout',
     ),
     path('admin/', include('console.urls')),

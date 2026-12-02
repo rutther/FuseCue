@@ -45,7 +45,7 @@ class Command(BaseCommand):
                 cursor.execute('''CREATE TABLE IF NOT EXISTS siteos_schema_migration (
                     name text PRIMARY KEY, checksum char(64) NOT NULL,
                     applied_at timestamptz NOT NULL DEFAULT now())''')
-            call_command('migrate', interactive=False, verbosity=0)
+            call_command('migrate', 'auth', interactive=False, verbosity=0)
             for migration in pending:
                 with transaction.atomic():
                     with connection.cursor() as cursor:
@@ -56,6 +56,8 @@ class Command(BaseCommand):
                                        [migration.name, migration.checksum])
                 self.stdout.write(f'Applied {migration.name}')
             call_command('check_unmanaged_schema')
+            # Plugin foreign keys require the site table from the business migrations.
+            call_command('migrate', interactive=False, verbosity=0)
         finally:
             with connection.cursor() as cursor:
                 cursor.execute('SELECT pg_advisory_unlock(%s)', [LOCK_ID])

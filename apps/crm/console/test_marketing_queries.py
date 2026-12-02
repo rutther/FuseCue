@@ -148,7 +148,7 @@ class IntegrationStateTests(SimpleTestCase):
 
 class MarketingPayloadScopeTests(SimpleTestCase):
     def test_site_scoped_payload_does_not_advertise_a_fake_locale(self):
-        site = SimpleNamespace(id=1, code='siteos_demo', name='New Crown')
+        site = SimpleNamespace(id=1, code='siteos_demo', name='Sample Company')
         locale = SimpleNamespace(locale_code='en', label='English')
         provider = SimpleNamespace(code='meta', name='Meta')
         integration_item = SimpleNamespace(
@@ -220,7 +220,7 @@ class MarketingPayloadScopeTests(SimpleTestCase):
 
         self.assertEqual(
             page['summary'],
-            [{'label': '当前站点', 'value': 'New Crown', 'meta': 'siteos_demo'}],
+            [{'label': '当前站点', 'value': 'Sample Company', 'meta': 'siteos_demo'}],
         )
         edit_action = page['views']['integrations']['table']['rows'][0]['actions'][0]
         self.assertEqual(

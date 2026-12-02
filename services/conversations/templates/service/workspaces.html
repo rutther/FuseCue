@@ -1,0 +1,4 @@
+{% extends "service/base.html" %}{% block title %}工作区 · 会话{% endblock %}
+{% block content %}<h1>工作区</h1><p>你在此会话服务中获准访问的团队范围。</p><section class="paper">
+{% for member in memberships %}<div class="row"><a href="{% url 'conversations:inbox' site_id=member.workspace.pk %}"><strong>{{ member.workspace.name }}</strong></a><span class="muted">{{ member.get_role_display }}</span></div>{% empty %}<p>当前没有可访问的工作区，请联系此服务的管理员。</p>{% endfor %}
+</section>{% endblock %}

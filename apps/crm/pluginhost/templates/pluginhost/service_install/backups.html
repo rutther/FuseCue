@@ -1,0 +1,15 @@
+<section class="service-install">
+  <header class="si-heading"><div><h1>备份与恢复</h1><p>{{ target.label }} · {{ target.instance_id }}</p></div><a href="{% url 'console:system_service_install_setup' target_key=target.key %}">返回实例</a></header>
+  {% if legacy %}<section class="si-paper"><h2>当前版本尚未开放备份管理</h2><p>请先升级目标部署代理，再从这里查看备份记录。</p></section>
+  {% else %}<section class="si-paper">
+    <header class="si-heading"><div><h2>备份记录</h2><p>数据库、私有附件与恢复所需密钥一起备份。时间以 UTC 显示。</p></div>
+    {% if supported and not page.active_backup_id %}<form method="post" action="{{ create_url }}">{% csrf_token %}<input type="hidden" name="intent" value="{{ intent }}"><button class="button primary" type="submit">创建备份</button></form>{% endif %}</header>
+    {% if page.active_backup_id %}<div class="si-notice" role="status">目标代理已有备份任务正在处理，请先查看其记录，完成后再创建。</div>{% endif %}
+    {% if not supported %}<div class="si-notice" role="status">备份策略或适配器尚未就绪，暂不能创建或继续任务。已有记录仍可查看。</div>{% endif %}
+    {% if page.records %}<div class="si-table si-backup-table"><table><caption class="si-visually-hidden">当前实例的备份记录，每页最多25条</caption><thead><tr><th scope="col">创建时间</th><th scope="col">状态</th><th scope="col">最后更新</th><th scope="col">操作</th></tr></thead><tbody>
+    {% for row in page.records %}<tr><td>{{ row.created_label }}</td><td>{{ row.status_label }}</td><td>{{ row.updated_label }}</td><td><a href="{% url 'console:system_service_backup_detail' target_key=target.key backup_id=row.id %}">查看记录</a></td></tr>{% endfor %}
+    </tbody></table></div>{% else %}<p class="si-backup-empty">此实例尚无备份记录。</p>{% endif %}
+    <nav class="si-actions" aria-label="备份历史分页">{% if request.GET.cursor %}<a href="?">最新记录</a>{% endif %}{% if page.next_cursor %}<a href="?cursor={{ page.next_cursor|urlencode }}">更早记录</a>{% endif %}</nav>
+  </section>{% endif %}
+  <section class="si-paper"><h2>恢复与维护</h2><p>从已完成的备份进入“还原到空目标”，先核验隔离副本，再安排启用与切换。迁盘和业务切换另行管理。</p><a href="{% url 'console:system_service_restore_history' target_key=target.key %}">查看还原记录</a></section>
+</section>

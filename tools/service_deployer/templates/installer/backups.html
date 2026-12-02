@@ -1,0 +1,18 @@
+{% extends "installer/base.html" %}
+{% block content %}
+<a href="/operations/{{ operation.id }}/">← 返回安装状态</a>
+<div class="backup-heading"><div><h1>备份与恢复</h1><p>管理当前服务器上这套会话软件的备份。</p></div>
+{% if supported and not page.active_backup_id %}<form method="post" action="{{ base_url }}create/">{% csrf_token %}<input type="hidden" name="request_key" value="{{ request_key }}"><button type="submit">创建备份</button></form>{% endif %}</div>
+<div class="grid"><section class="paper">
+<h2>备份记录</h2>
+{% if not control_available %}<div class="notice warning">此运行版本暂未开放备份管理。请由部署管理员更新匹配的控制组件。</div>
+{% else %}
+{% if not supported %}<div class="notice warning">备份创建尚未就绪。请由部署管理员核对备份策略、独立恢复密钥和当前运行版本；已有记录仍可查看。</div>{% endif %}
+{% if page.active_backup_id %}<div class="notice">有备份任务尚未结束。请先从记录中查看进度或核对原任务，不要重复创建备份。</div>{% endif %}
+{% if page.records %}<table><thead><tr><th>创建时间</th><th>状态</th><th>最近更新</th><th>操作</th></tr></thead><tbody>
+{% for row in page.records %}<tr><td>{{ row.created_label }}</td><td><span class="status-tag {% if row.status == 'needs_recovery' %}backup-warning{% elif row.status == 'succeeded' %}backup-success{% endif %}">{{ row.status_label }}</span></td><td>{{ row.updated_label }}</td><td><a href="{{ base_url }}{{ row.id }}/">查看任务</a></td></tr>{% endfor %}
+</tbody></table>{% else %}<div class="backup-empty"><h2>尚未创建备份</h2><p>创建后，任务进度和完成结果会保留在这里。数据库和私有附件会一并加密保存。</p></div>{% endif %}
+{% if page.next_cursor %}<div class="actions"><a href="{{ base_url }}?cursor={{ page.next_cursor }}">查看更早记录 →</a></div>{% endif %}
+{% endif %}
+</section><aside class="paper"><h2>当前备份范围</h2><dl><dt>目标服务器</dt><dd>{{ operation.plan.instance_id }}</dd><dt>备份存储</dt><dd>安装时选择的备份位置</dd><dt>数据范围</dt><dd>会话数据库、私有附件及恢复所需材料</dd></dl><p class="backup-footnote">恢复密钥由部署管理员独立保管。恢复与切换需要单独核对，本页不会覆盖现有数据。</p></aside></div>
+{% endblock %}

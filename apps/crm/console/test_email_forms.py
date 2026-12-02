@@ -93,10 +93,10 @@ class SmtpSettingsViewTests(SimpleTestCase):
     @patch('console.views.load_runtime_email_config')
     @patch('console.views.SmtpSettingsForm')
     @patch('console.views.default_site_locale')
-    @patch('console.views.LeadFormDefinition.objects.filter')
+    @patch('console.views.LeadFormDefinition')
     def test_page_uses_form_notification_recipients(
         self,
-        mocked_filter,
+        mocked_form_definition,
         mocked_default_site_locale,
         mocked_form_class,
         mocked_load_runtime,
@@ -104,9 +104,9 @@ class SmtpSettingsViewTests(SimpleTestCase):
         mocked_render,
     ):
         lead_form = SimpleNamespace(notify_emails='sales@example.com; owner@example.com')
-        mocked_filter.return_value.first.return_value = lead_form
+        mocked_form_definition.objects.filter.return_value.first.return_value = lead_form
         mocked_default_site_locale.return_value = (
-            SimpleNamespace(),
+            SimpleNamespace(pk=1),
             SimpleNamespace(locale_code='en', label='English'),
         )
         mocked_form_class.return_value = SimpleNamespace()

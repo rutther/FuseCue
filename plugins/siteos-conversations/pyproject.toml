@@ -1,0 +1,9 @@
+[project]
+name = "siteos-conversations"
+version = "1.2.1"
+description = "Channel-neutral conversations workspace for the SiteOS Django plugin host"
+requires-python = ">=3.12"
+dependencies = ["Django>=5.2,<5.3"]
+
+[tool.siteos]
+package = "siteos_conversations"

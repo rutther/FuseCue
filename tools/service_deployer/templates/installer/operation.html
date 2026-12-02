@@ -1,0 +1,25 @@
+{% extends "installer/base.html" %}
+{% block head %}{% if operation.status == 'queued' or operation.status == 'running' or operation.application_origin.status == 'running' %}<meta http-equiv="refresh" content="5">{% endif %}{% endblock %}
+{% block content %}
+<h1>安装任务</h1><p>查看当前服务器上的原安装任务与执行结果。</p>
+<div class="grid"><section class="paper">
+<span class="status-tag">{{ phase_label }}</span>
+<h2 class="state-title">{% if operation.status == 'succeeded' %}服务安装成功{% elif operation.status == 'queued' %}等待执行器{% elif operation.status == 'needs_recovery' %}安装中断，需要核对{% elif operation.status == 'running' %}安装进行中{% else %}安装未完成{% endif %}</h2>
+{% if operation.status == 'needs_recovery' %}
+{% if operation.error_code == 'capacity_check_failed' %}<div class="notice warning" role="alert">容量或存储检查未通过。请核对目标磁盘的可用空间、文件节点和任务预留，再核对原安装。原任务与数据已保留。</div>{% endif %}
+<p>本次安装未完成。先核对已保存的任务和实际环境，再继续。</p>
+<div class="action-row">
+{% if latest_recovery %}<a class="button" href="/recovery/{{ latest_recovery }}/">查看恢复进度</a>{% endif %}
+{% if recovery_supported %}<form method="post" action="/operations/{{ operation.id }}/recovery/">{% csrf_token %}<input type="hidden" name="request_key" value="{{ recovery_request_key }}"><button type="submit">核对原安装</button></form>{% else %}<div class="notice warning">当前原任务或部署版本未开放恢复入口，请使用匹配的部署工具核对原任务。</div>{% endif %}
+</div>
+{% elif operation.status == 'succeeded' %}
+<p>迁移、初始化与服务就绪检查已通过。</p>
+{% if operation.application_origin.status == 'verified' %}<p role="status">版本来源已核验。安装记录、运行实例与数据位置已核对。</p>{% elif operation.application_origin.status == 'running' %}<p role="status">正在核对版本来源，此页会自动更新。</p>{% elif operation.application_origin.status == 'needs_review' %}<div class="notice warning" role="status">安装已完成，版本来源仍需核对。请保留当前服务与原任务，不要重复安装。</div>{% endif %}
+<p><a href="/operations/{{ operation.id }}/backups/">备份与恢复</a></p>
+{% if operation.plan.public_url %}<a class="button" href="{{ operation.plan.public_url }}" target="_blank" rel="noopener">打开会话软件</a><p>此处为已配置的服务入口；其他电脑需要使用对应的安全访问地址。</p>{% endif %}
+{% elif execution_ready %}<p role="status">任务已保存，以部署代理的实际执行状态为准。此页会自动更新。</p>
+{% else %}<p>计划已持久保存。实际建库、迁移与启动尚未执行。</p>{% endif %}
+<dl class="facts"><div><dt>目标服务器</dt><dd>{{ operation.plan.instance_id }}</dd></div><div><dt>当前阶段</dt><dd>{{ phase_label }}</dd></div></dl>
+<details class="technical"><summary>查看任务与存储信息</summary><dl><dt>操作编号</dt><dd><code>{{ operation.id }}</code></dd><dt>独立数据库连接</dt><dd>{{ operation.plan.database_connection|default:'未指定' }}</dd>{% if operation.plan.storage.database %}<dt>数据库存储目标</dt><dd>{{ operation.plan.storage.database }}</dd>{% endif %}{% if operation.plan.storage.program %}<dt>程序存储目标</dt><dd>{{ operation.plan.storage.program }}</dd>{% endif %}<dt>附件位置</dt><dd>{{ operation.plan.storage.media }}</dd>{% if operation.plan.storage.temporary %}<dt>临时文件位置</dt><dd>{{ operation.plan.storage.temporary }}</dd>{% endif %}<dt>备份位置</dt><dd>{{ operation.plan.storage.backup }}</dd></dl></details>
+</section><aside class="paper"><h2>安装步骤</h2><ol><li>环境与容量预检</li><li>准备数据库及目录</li><li>迁移与初始化</li><li>启动服务并核对健康</li></ol>{% if operation.status == 'needs_recovery' %}<p>恢复会复用原安装配置，核对后继续同一任务。</p>{% else %}<a href="/storage/">返回安装设置</a>{% endif %}</aside></div>
+{% endblock %}

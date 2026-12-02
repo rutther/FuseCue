@@ -54,6 +54,8 @@ jobs:
           npm run build
       - name: Complete synthetic SQLite compatibility regression
         run: python scripts/run_application_tests.py
+      - name: Conversation plugin workspace, account and messaging contracts
+        run: python tools/test_conversations_isolated.py test_core test_workspace test_configuration
 
   postgres-and-compose:
     runs-on: ubuntu-24.04

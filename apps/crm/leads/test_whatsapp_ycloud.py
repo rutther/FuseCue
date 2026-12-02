@@ -113,7 +113,7 @@ class YCloudEventMappingTests(SimpleTestCase):
                     'ctwa_clid': 'ctwa-test-1',
                     'source_id': 'ad-1',
                     'source_url': 'https://fb.me/ctwa-ad-1',
-                    'headline': 'Chat with New Crown',
+                    'headline': 'Chat with Sample Company',
                 },
             },
         }
@@ -129,7 +129,7 @@ class YCloudEventMappingTests(SimpleTestCase):
         self.assertEqual(event['message']['ycloud_message_id'], 'ycloud-message-1')
         self.assertEqual(event['message']['referral']['ctwa_clid'], 'ctwa-test-1')
         self.assertEqual(event['message']['referral']['source_url'], 'https://fb.me/ctwa-ad-1')
-        self.assertEqual(event['message']['referral']['headline'], 'Chat with New Crown')
+        self.assertEqual(event['message']['referral']['headline'], 'Chat with Sample Company')
         self.assertEqual(event['contact']['profile']['name'], 'Omar')
 
     def test_inbound_username_only_contact_uses_business_scoped_user_id(self):

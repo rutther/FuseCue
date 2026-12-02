@@ -1,0 +1,23 @@
+{% extends "installer/base.html" %}{% block content %}
+<a href="/storage/">返回安装与维护</a>
+<div class="page-title"><h1>升级维护授权</h1><p>为当前维护会话兑换目标服务器签发的凭据。</p></div>
+{% if error %}<p class="notice error" role="alert">{{ error }}</p>{% endif %}
+<section class="paper">
+{% if revocation_pending %}
+<h2>维护授权撤销待确认</h2><p>目标尚未确认撤销完成，当前不能兑换凭据或提交新的维护操作。原任务仍可查看。</p>
+<form method="post">{% csrf_token %}<input type="hidden" name="action" value="revoke"><button type="submit">重试撤销授权</button></form>
+{% elif grant_id %}
+<h2>当前会话已登记维护授权</h2>
+<p>执行前会核对授权范围、有效期和撤销状态。关闭页面不会取消已提交的任务。</p>
+<dl><dt>授权编号</dt><dd><code>{{ grant_id }}</code></dd></dl>
+<form method="post" class="actions">{% csrf_token %}<input type="hidden" name="action" value="revoke"><button type="submit" class="secondary">撤销当前授权</button></form>
+<p class="backup-footnote">撤销后会阻止后续维护操作，在途操作的结果仍需核对。退出维护也会撤销本会话的授权。</p>
+{% else %}
+<h2>兑换维护凭据</h2>
+<p>凭据由目标服务器的本机管理员签发，仅允许指定部署、版本和动作。登录安装面板本身不授予升级权限。</p>
+<form method="post">{% csrf_token %}<input type="hidden" name="action" value="redeem">
+<label for="maintenance-ticket">一次性维护凭据</label><input id="maintenance-ticket" type="password" name="token" required minlength="40" maxlength="256" autocomplete="off" spellcheck="false">
+<div class="actions"><button type="submit">兑换并绑定当前会话</button></div></form>
+<p class="backup-footnote">凭据不会显示在页面或写入网页记录。到期后请重新取得凭据；历史任务仍可查看。</p>
+{% endif %}
+</section>{% endblock %}

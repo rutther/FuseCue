@@ -1,0 +1,17 @@
+<section class="cv-settings" aria-labelledby="cv-unconfirmed-title">
+  <header><h2 id="cv-unconfirmed-title">操作结果尚未确认</h2><p>服务连接暂时异常，不能据此判断本次操作是否完成。</p></header>
+  <div class="cv-error" role="alert">请保留此页面，先查看消息记录。不要重新创建同一操作；下方重试会沿用本次提交的内容和操作标识。</div>
+  <p><a class="button neutral" href="{{ inbox_url }}" target="_blank" rel="noopener">另开页面核对消息记录</a></p>
+  <form class="cv-config-form cv-composer" method="post" action="{{ retry_url }}" data-cv-compose="{{ command_action }}">
+    {% csrf_token %}
+    <input type="hidden" name="action" value="{{ command_action }}">
+    <input type="hidden" name="expected_revision" value="{{ command_revision }}">
+    <input type="hidden" name="idempotency_key" value="{{ command_key }}">
+    {% if command_action == 'note' or command_action == 'reply' %}
+    <label for="cv-retained-body">本次提交的内容（可复制留存）</label>
+    <textarea id="cv-retained-body" name="body" rows="6" readonly>{{ command_body }}</textarea>
+    {% endif %}
+    <p class="cv-muted" role="status" data-cv-submit-status>结果尚未确认。核对记录后，可使用原操作重试；如果权限或会话状态已变化，系统会要求重新核对。</p>
+    <button type="submit" class="button primary">使用原操作重试</button>
+  </form>
+</section>

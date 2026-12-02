@@ -64,6 +64,27 @@ def integration_runtime_summary(integration):
         'mode':integration.routing_mode, 'enabled':integration.enabled}
 
 
+def _unchanged_resume_revision(*, loop, binding):
+    """Resume one exact business target; flow notes/credential rotation are not targets."""
+    revision = MarketingRuntimeRevision.objects.filter(binding=binding,
+        revision_key=binding.active_revision_key).first()
+    integration = binding.integration
+    if not revision or not integration or (
+        revision.integration_id != integration.pk or revision.site_id != loop.site_id
+        or revision.environment != loop.environment or revision.pixel_id != integration.public_id
+        or integration.site_id != loop.site_id or integration.environment != loop.environment
+        or integration.provider.code != 'meta' or integration.integration_type != 'pixel'
+        or integration.routing_mode != 'flow_scoped'
+    ):
+        return None
+    try:
+        old = normalize_draft(loop.site, revision.config_json)
+        current = normalize_draft(loop.site, binding.draft_json)
+    except ValidationError:
+        return None
+    return revision if old == current else None
+
+
 def runtime_snapshot(loop):
     from leads.models import LeadFormDefinition
     from .runtime_dependencies import runtime_dependencies
@@ -137,9 +158,9 @@ def runtime_snapshot(loop):
 
 @transaction.atomic
 def runtime_command(*, loop, actor, data):
-    actions = {'prepare_integration', 'save_draft', 'apply', 'pause', 'resume', 'rollback'}
+    actions = {'prepare_integration', 'save_draft', 'apply', 'pause', 'resume', 'rollback', 'set_submission_page'}
     action = data.get('action')
-    if action not in actions:
+    if not isinstance(action, str) or action not in actions:
         raise ValidationError('不支持此接入操作。')
     if action != 'save_draft' and not user_has_any_role(actor, SYSTEM_ROLES):
         raise PermissionDenied('只有系统管理员可以应用或暂停实际接入。')
@@ -147,6 +168,7 @@ def runtime_command(*, loop, actor, data):
         'save_draft':{'draft'}, 'apply':{'configHash','expectedFlowVersion'},
         'resume':{'configHash','expectedFlowVersion'},
         'rollback':{'configHash','expectedFlowVersion','targetRevision'},
+        'set_submission_page':{'expectedFlowVersion','expectedRevision','formId','path','included'},
     }.get(action, set())
     if set(data) - allowed:
         raise ValidationError('请求包含不支持的字段，不要在此填写凭据。')
@@ -188,8 +210,33 @@ def runtime_command(*, loop, actor, data):
         if binding.integration_id:
             binding.integration = MarketingIntegration.objects.select_for_update().get(pk=binding.integration_id)
         current = runtime_snapshot(loop)
-        if data.get('configHash') != current['configHash'] or data.get('expectedFlowVersion') != loop.desired_revision:
+        if data.get('expectedFlowVersion') != loop.desired_revision or (
+                action != 'set_submission_page' and data.get('configHash') != current['configHash']):
             raise RuntimeConflict('影响预览已过期，请重新核对再应用。')
+        if action == 'set_submission_page':
+            from .pixel_catalog import validate_scope
+            from .runtime_contract import normalize_path
+            active = current['activeRevision']
+            if (current['runtimeState'] != 'applied' or not active or
+                    active['key'] != data.get('expectedRevision') or
+                    active['scope'] != binding.draft_json or state.get('drafts', {}).get('pixel') or
+                    active['scope'].get('formId') != data.get('formId') or
+                    not _unchanged_resume_revision(loop=loop,binding=binding)):
+                raise RuntimeConflict('运行版本或草稿已变化，请先核对闭环配置。')
+            path = normalize_path(data.get('path'))
+            included = data.get('included')
+            paths = set(active['scope']['leadPaths'])
+            if type(included) is not bool or included == (path in paths):
+                raise ValidationError('请选择需要变更的提交页。')
+            if included:
+                paths.add(path)
+            else:
+                paths.remove(path)
+            updated = normalize_draft(loop.site, {**active['scope'], 'leadPaths': sorted(paths)})
+            validate_scope(loop.site, updated)
+            binding.draft_json = updated
+            binding.save(update_fields=['draft_json','updated_at'])
+            current = runtime_snapshot(loop)
         if action == 'rollback':
             try:
                 old = MarketingRuntimeRevision.objects.get(binding=binding, revision_key=data.get('targetRevision'))

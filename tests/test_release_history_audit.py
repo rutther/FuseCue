@@ -55,7 +55,7 @@ class ReleaseHistoryAuditTests(unittest.TestCase):
 
     def test_blocked_paths_runtime_identifiers_and_large_blobs_fail(self):
         self.commit_file('.env', 'SAFE=synthetic\n', 'blocked environment path')
-        shared = '# production host: ' + 'filline' + '.com\n' + ('x' * 128)
+        shared = '# production host: ' + 'legacy.' + 'example.invalid\n' + ('x' * 128)
         self.commit_file('tests/shared.txt', shared, 'allowed path for shared blob')
         self.commit_file(
             'scripts/shared.py', shared, 'same blob under runtime path',

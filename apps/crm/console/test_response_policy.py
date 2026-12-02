@@ -2,7 +2,7 @@
 
 from django.core.exceptions import PermissionDenied
 from django.http import HttpResponse, HttpResponseRedirect, JsonResponse, StreamingHttpResponse
-from django.test import SimpleTestCase, override_settings
+from django.test import TestCase, override_settings
 from django.urls import path
 from django.views.decorators.http import require_POST
 
@@ -56,7 +56,7 @@ urlpatterns = [
 
 
 @override_settings(ROOT_URLCONF=__name__)
-class AdminResponsePolicyTests(SimpleTestCase):
+class AdminResponsePolicyTests(TestCase):
     def _assert_private(self, response):
         directives = {part.strip().lower() for part in response.headers.get('Cache-Control', '').split(',')}
         self.assertTrue({'private', 'no-store', 'max-age=0'}.issubset(directives))

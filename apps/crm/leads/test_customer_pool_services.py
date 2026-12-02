@@ -149,7 +149,7 @@ class CustomerPoolServiceTests(TestCase):
         workbook = Workbook()
         instructions = workbook.active
         instructions.title = '填写说明'
-        instructions.append(['New Crown 客户导入模板', version])
+        instructions.append(['Sample Company 客户导入模板', version])
         companies = workbook.create_sheet('企业')
         companies.append(['企业外部键*', '企业名称*', '国家/地区', '城市', '行业', '网站', '数据来源*', '来源详情', '备注'])
         companies.append(['company-001', 'Imported Beverage', 'Ghana', 'Accra', 'Beverage', 'https://imported.example.org', source_type, source_detail, ''])

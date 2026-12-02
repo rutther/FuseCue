@@ -1,0 +1,6 @@
+{% extends "service/base.html" %}
+{% block title %}登录 · 会话{% endblock %}
+{% block content %}<section class="paper login"><h1>登录会话</h1><p>使用此会话服务的账号登录。</p><form method="post">{% csrf_token %}{{ form.non_field_errors }}
+<label class="field" for="id_username">账号</label><input id="id_username" name="username" autocomplete="username" required value="{{ form.username.value|default:'' }}">{{ form.username.errors }}
+<label class="field" for="id_password">密码</label><input id="id_password" type="password" name="password" autocomplete="current-password" required>{{ form.password.errors }}
+{% if next %}<input type="hidden" name="next" value="{{ next }}">{% endif %}<p><button type="submit">登录</button></p></form></section>{% endblock %}

@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>登录 - 企业网站控制台</title>
+    <title>登录 · {{ console_brand.browser_title }}</title>
     <link rel="stylesheet" href="{% static 'console/admin-auth.css' %}?v=20260830b">
 <link rel="stylesheet" href="{% static 'console/vorntek-brand.css' %}">
 </head>
@@ -13,10 +13,10 @@
         <section class="auth-panel">
             <div class="auth-login">
                 <a class="auth-brand" href="/" aria-label="返回 {{ brand_name }} 官网">
-                    <img src="{% static 'console/vorntekLogo.png' %}" alt="">
+                    <img src="{{ console_brand.logo_url }}" alt="">
                     <span class="auth-brand-copy">
                         <strong>{{ brand_name }}</strong>
-                        <span>获客与销售运营</span>
+                        <span>{{ console_brand.subtitle }}</span>
                     </span>
                 </a>
                 <header class="auth-header">

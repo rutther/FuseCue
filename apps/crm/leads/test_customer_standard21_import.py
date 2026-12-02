@@ -269,6 +269,34 @@ class Standard21ImportTests(TestCase):
         self.team = SalesTeam.objects.create(site=self.site, code='sales', name='Sales')
         SalesTeamMember.objects.create(team=self.team, user=self.sales, membership_role='member')
 
+    def test_reference_workbook_retains_cells_without_creating_customers(self):
+        from openpyxl import Workbook
+        from zipfile import ZipFile
+        from .reference_archive import preview_residual_archive, confirm_residual_archive
+        from .customer_reference_review import review_reference
+
+        book = Workbook()
+        book.active.title = 'Equipment'
+        book.active.append(['Station', 'Example 2'])
+        book.active.append(['Estimate', '=1+2'])
+        raw = io.BytesIO()
+        book.save(raw)
+        book.close()
+        bundle = io.BytesIO()
+        with ZipFile(bundle, 'w') as archive:
+            archive.writestr('sample.xlsx', raw.getvalue())
+        args = dict(site=self.site, actor=self.admin, file_bytes=bundle.getvalue(), original_name='workbooks.zip')
+        first = preview_residual_archive(**args)
+        self.assertTrue(preview_residual_archive(**args).replayed)
+        batch = confirm_residual_archive(site=self.site, actor=self.admin, batch_id=first.batch.pk)
+        item = batch.rows.get()
+        self.assertEqual(item.payload_json['version']['cells'][-1]['value'], '=1+2')
+        args = dict(site=self.site, actor=self.admin, row_id=item.pk, status='public_reference',
+                    company_ids=[], reason='Synthetic reference material', expected_revision=0)
+        self.assertEqual(review_reference(**args).result_json['review_revision'], 1)
+        self.assertEqual(review_reference(**args).result_json['review_revision'], 1)
+        self.assertFalse(Company.objects.filter(site=self.site).exists())
+
     def test_preview_and_commit_write_pool_rows_and_contacts(self):
         payload = csv_bytes(
             [

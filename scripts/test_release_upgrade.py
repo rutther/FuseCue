@@ -17,7 +17,7 @@ def preserved_original_rows(before: dict, after: dict) -> bool:
     if set(before)!=set(after):
         return False
     for table,rows in before.items():
-        if table in {'auth_permission','django_content_type'}:
+        if table in {'auth_permission','django_content_type','django_migrations'}:
             if not Counter(rows)<=Counter(after[table]):
                 return False
         elif Counter(rows)!=Counter(after[table]):
@@ -42,7 +42,7 @@ def validate_migration_prefix(baseline: Path, candidate: Path) -> tuple[int,int]
             raise ValueError('Migration checksum differs.')
         return actual
     old,new=chain(baseline),chain(candidate)
-    if len(new)<=len(old):
+    if len(new)<len(old):
         raise ValueError('Candidate must extend the historical chain.')
     if new[:len(old)] != old:
         raise ValueError('Candidate migration prefix differs from the real baseline.')
@@ -78,6 +78,8 @@ def validate_baseline_checkout(
     if baseline_revision != (expected_baseline or PUBLIC_BASELINE):
         raise ValueError('Baseline is not the expected trusted revision.')
     candidate_revision=_clean_checkout_revision(candidate,'Candidate')
+    if candidate_revision == baseline_revision:
+        raise ValueError('An upgrade requires two distinct source revisions.')
     old_count,pending_count=validate_migration_prefix(
         baseline/'apps/crm/db/migrations',candidate/'apps/crm/db/migrations')
     return old_count,pending_count,candidate_revision,baseline_revision
