@@ -1582,6 +1582,8 @@ def privacy_request_manage(request, privacy_request_id: int):
                                 target_status=target_status,
                                 actor=actor,
                                 resolution=form.cleaned_data['resolution'],
+                                shared_review_confirmed=form.cleaned_data['shared_review_confirmed'],
+                                shared_review_version=form.cleaned_data['shared_review_version'],
                             )
                             record_audit(
                                 actor=actor,
@@ -1605,6 +1607,8 @@ def privacy_request_manage(request, privacy_request_id: int):
                                 privacy_request=item,
                                 actor=actor,
                                 operator_note=form.cleaned_data['resolution'],
+                                shared_review_confirmed=form.cleaned_data['shared_review_confirmed'],
+                                shared_review_version=form.cleaned_data['shared_review_version'],
                             )
                             record_audit(
                                 actor=actor,
@@ -1621,6 +1625,11 @@ def privacy_request_manage(request, privacy_request_id: int):
                             raise ValidationError({'__all__': '未识别的处理动作。'})
                     except ValidationError as exc:
                         _add_privacy_form_errors(form, exc)
+                        if 'shared_review_confirmed' in form.errors:
+                            # A failed old assertion cannot silently authorize
+                            # the fresh snapshot now rendered below.
+                            form.data = form.data.copy()
+                            form.data['shared_review_confirmed'] = ''
                     else:
                         saved = True
             if saved:
@@ -1662,6 +1671,13 @@ def privacy_request_manage(request, privacy_request_id: int):
         'rejected': '已拒绝',
     }
     subject_record_count = privacy_subject_submissions(item).count()
+    privacy_can_open_submission = bool(
+        item.submission_id
+        and lead_queryset_for_user(
+            LeadSubmission.objects.filter(site=site, id=item.submission_id),
+            request.user,
+        ).exists()
+    )
     return render_form_console(
         request,
         section_key='marketing_privacy',
@@ -1675,6 +1691,7 @@ def privacy_request_manage(request, privacy_request_id: int):
         extra_stylesheets=['console/privacy-workflow.css'],
         extra_context={
             'privacy_request': item,
+            'privacy_can_open_submission': privacy_can_open_submission,
             'privacy_workflow_form': form,
             'privacy_type_label': type_labels.get(item.request_type, item.request_type),
             'privacy_status_label': status_labels.get(item.status, item.status),

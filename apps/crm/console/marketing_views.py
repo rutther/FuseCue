@@ -411,6 +411,8 @@ def privacy_request_update(request, privacy_request_id: int):
                 target_status=target_status,
                 actor=request.user,
                 resolution=request.POST.get('resolution', ''),
+                shared_review_confirmed=request.POST.get('shared_review_confirmed') == 'true',
+                shared_review_version=request.POST.get('shared_review_version', ''),
             )
             record_audit(
                 actor=request.user,
@@ -479,7 +481,10 @@ def privacy_request_execute(request, privacy_request_id: int):
             if not privacy_request_version_matches(version, item):
                 raise ValidationError({'version': '这条隐私请求已被其他人员更新。请刷新并重新核对后执行。'})
             before = privacy_request_snapshot(item)
-            result = execute_privacy_action(privacy_request=item, actor=actor)
+            result = execute_privacy_action(privacy_request=item, actor=actor,
+                operator_note=request.POST.get('resolution', ''),
+                shared_review_confirmed=request.POST.get('shared_review_confirmed') == 'true',
+                shared_review_version=request.POST.get('shared_review_version', ''))
             record_audit(
                 actor=actor,
                 action='privacy_request_executed',

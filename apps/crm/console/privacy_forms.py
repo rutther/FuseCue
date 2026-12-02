@@ -46,6 +46,9 @@ class PrivacyRequestRegistrationForm(forms.Form):
 
 class PrivacyRequestWorkflowForm(forms.Form):
     version = forms.CharField(required=False, max_length=256, widget=forms.HiddenInput)
+    shared_review_confirmed = forms.BooleanField(required=False,
+        label='已核对公司共享资料，其中涉及本人的资料已另行处理或确认无需处理')
+    shared_review_version = forms.CharField(required=False, max_length=64, widget=forms.HiddenInput)
     resolution = forms.CharField(
         label='处理说明或结论',
         required=False,
