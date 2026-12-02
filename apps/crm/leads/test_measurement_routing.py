@@ -173,6 +173,35 @@ class MeasurementRoutingTests(TestCase):
                 self.assertEqual(bool(meta_event_time_error(payload, now=now, browser_mirrored=mirrored)), blocked)
                 self.assertEqual(payload['event_time'], value)
 
+    def test_paused_route_does_not_starve_another_destination_and_expires_without_delivery(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from leads.services import dispatch_pending_outbox, dispatch_outbox_event
+        self.submit(self.payload())
+        scoped = lm.LeadEventOutbox.objects.get(integration__routing_mode='flow_scoped')
+        legacy = lm.LeadEventOutbox.objects.get(integration=self.legacy)
+        now = timezone.now()
+        # A previous provider failure has its own repairable receipt.
+        lm.LeadEventOutbox.objects.filter(pk=scoped.pk).update(created_at=now-timedelta(minutes=5), status='failed')
+        lm.LeadEventAttempt.objects.create(outbox=scoped, generation=1, attempt_number=1,
+            state='failed', result_status='failed', lead_version=scoped.submission.updated_at,
+            integration_version=scoped.integration.updated_at, event_id=scoped.event_id,
+            public_id=scoped.integration.public_id, payload_hash='synthetic', finished_at=now)
+        self.act('pause')
+        with patch('leads.services.dispatch_meta_outbox_event', return_value=True) as transport:
+            self.assertEqual(dispatch_pending_outbox(limit=1), (1, 0))
+            scoped.refresh_from_db()
+            self.assertGreater(scoped.next_attempt_at, now)
+            self.assertEqual(scoped.status, 'pending')
+            self.assertEqual(dispatch_pending_outbox(limit=1), (1, 1))
+            self.assertEqual(transport.call_args.args[0].pk, legacy.pk)
+            scoped.payload_json['event_time'] = int((now-timedelta(days=8)).timestamp())
+            scoped.save(update_fields=['payload_json'])
+            self.assertFalse(dispatch_outbox_event(scoped))
+            scoped.refresh_from_db()
+            self.assertEqual((scoped.status, scoped.next_attempt_at), ('skipped', None))
+            transport.assert_called_once()
+
     def test_shared_pixel_routes_once_and_survives_one_flow_pause(self):
         # Catches routing per binding (duplicates) or pause disabling a shared integration.
         other = create_flow(site=self.site, actor=self.admin, data={

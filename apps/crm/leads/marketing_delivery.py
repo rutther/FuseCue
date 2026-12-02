@@ -13,11 +13,13 @@ from django.db.models.functions import Coalesce
 from django.utils import timezone
 
 from leads.models import LeadEventAttempt, LeadEventOutbox, LeadEventResult, LeadSubmission
-from leads.measurement_routing import integration_sendable, runtime_route_wait_reason, lock_runtime_route_bindings
+from leads.measurement_routing import (ROUTE_PAUSED_MESSAGE, ROUTE_REVIEW_MESSAGE,
+    integration_sendable, runtime_route_wait_reason, lock_runtime_route_bindings)
 from marketing.models import MarketingIntegration
 from leads.meta_event_policy import meta_outbox_time_error
 
 ACTIVE = ('claimed', 'handoff', 'unknown')
+ROUTE_RECHECK_INTERVAL = timedelta(minutes=5)
 
 
 def _lease():
@@ -67,6 +69,8 @@ def repair_event_projection(attempt):
         if attempt.state == 'failed':
             delay = min(60, 2 ** min(max(attempt.attempt_number - 1, 0), 6))
             outbox.next_attempt_at = attempt.finished_at + timedelta(minutes=delay)
+        elif attempt.state == 'cancelled' and attempt.result_status == 'pending' and attempt.error in (ROUTE_PAUSED_MESSAGE, ROUTE_REVIEW_MESSAGE):
+            outbox.next_attempt_at = attempt.finished_at + ROUTE_RECHECK_INTERVAL
         fields += ['next_attempt_at']
         if attempt.state == 'accepted':
             outbox.response_json = attempt.response_json
@@ -304,24 +308,26 @@ def meta_entry_eligible(outbox, *, claimed=False):
         if has_handoff or current.status not in ('pending', 'failed', 'sending'):
             return True  # Durable claim/receipt path must repair, not preflight overwrite.
         allowed = lead.trashed_at is None and lead.site.enabled and integration_sendable(lead, current.integration, current.stage_key)
-        time_error = meta_outbox_time_error(current, lead) if allowed else ''
-        if time_error and LeadEventAttempt.objects.filter(outbox=current).exists():
-            # Preserve the previous failure receipt and make expiry durable;
-            # projection recovery must not reopen an expired retry forever.
+        wait = '' if allowed else runtime_route_wait_reason(lead, current.integration, current.stage_key)
+        time_error = meta_outbox_time_error(current, lead) if allowed or wait else ''
+        previous_status = (LeadEventAttempt.objects.filter(outbox=current).order_by('-generation')
+                           .values_list('result_status', flat=True).first()) if time_error or wait else None
+        if previous_status is not None and (time_error or previous_status != 'pending'):
+            # An older failure must not project an already expired or paused
+            # event back into the next worker batch.
             result = claim_meta_event(current.pk, legacy_claimed_at=original_claimed_at if claimed else None)
             if result is not None:
                 _, attempt = result
-                _cancel(attempt, 'skipped', time_error)
+                _cancel(attempt, 'skipped' if time_error else 'pending', time_error or wait)
                 _repair_safely(attempt)
             outbox.refresh_from_db()
             return False
         if not allowed or time_error:
             if current.status == 'sending' and (not claimed or current.updated_at != original_claimed_at):
                 return False
-            wait = runtime_route_wait_reason(lead, current.integration, current.stage_key) if not allowed else ''
-            current.status = 'pending' if lead.trashed_at is not None or wait else 'skipped'
+            current.status = 'pending' if lead.trashed_at is not None or (wait and not time_error) else 'skipped'
             current.last_error = time_error or wait or ('线索在回收站，本次未交接。' if lead.trashed_at is not None else '当前同意、接入或原始路由已不允许发送。')
-            current.next_attempt_at = None
+            current.next_attempt_at = timezone.now() + ROUTE_RECHECK_INTERVAL if wait and not time_error else None
             current.save(update_fields=['status', 'last_error', 'next_attempt_at', 'updated_at'])
             outbox.refresh_from_db()
             return False
