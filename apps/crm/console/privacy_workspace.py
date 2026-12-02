@@ -6,7 +6,6 @@ from django.core.paginator import Paginator
 from django.db.models import Count, Q
 from django.urls import reverse
 
-from leads.crm_relationships import all_linked_targets_in_scope_q
 from leads.models import Activity, CrmAttachment, PrivacyRequest, RetentionPolicy, Task
 
 from .marketing_services import (
@@ -19,6 +18,7 @@ from .crm_upload_recovery import pending_upload_count
 from django.core.exceptions import ValidationError
 from .payloads import format_admin_datetime
 from .privacy_retention import retention_preview
+from .privacy_subjects import personal_record_scope, company_shared_review
 from .privacy_versions import retention_policy_version_token
 
 
@@ -178,7 +178,7 @@ def build_privacy_queue_workspace(*, site, request, system_admin: bool) -> dict:
     }
 
 
-def privacy_request_impact(item: PrivacyRequest) -> dict[str, int]:
+def privacy_request_impact(item: PrivacyRequest) -> dict:
     submission_ids = list(
         privacy_subject_submissions(item).values_list('id', flat=True)
     )
@@ -186,9 +186,10 @@ def privacy_request_impact(item: PrivacyRequest) -> dict[str, int]:
         site=item.site,
         submission_ids=submission_ids,
     )
-    subject_scope = all_linked_targets_in_scope_q(**relationships)
+    subject_scope = personal_record_scope(**relationships)
     return {
         'submissions': len(submission_ids),
+        'company_shared_review': company_shared_review(item=item, relationships=relationships),
         'companies': len(relationships['company_ids']),
         'contacts': len(relationships['contact_ids']),
         'opportunities': len(relationships['opportunity_ids']),

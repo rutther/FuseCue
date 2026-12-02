@@ -7,7 +7,6 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from leads.crm_relationships import all_linked_targets_in_scope_q
 from leads.models import (
     Activity,
     Company,
@@ -25,6 +24,7 @@ from marketing.models import IntegrationCheck, MarketingIntegration
 
 from .marketing_diagnostics import diagnose_marketing_integration
 from .crm_files import retire_private_attachments
+from .privacy_subjects import personal_record_scope, company_shared_review, verify_company_shared_review
 
 
 PRIVACY_TRANSITIONS = {
@@ -142,6 +142,8 @@ def transition_privacy_request(
     target_status: str,
     actor,
     resolution: str = '',
+    shared_review_confirmed: bool = False,
+    shared_review_version: str = '',
 ) -> PrivacyRequest:
     target = str(target_status or '').strip().lower()
     allowed = PRIVACY_TRANSITIONS.get(privacy_request.status, frozenset())
@@ -152,6 +154,16 @@ def transition_privacy_request(
     cleaned_resolution = str(resolution or '').strip()
     if target in {'completed', 'rejected'} and not cleaned_resolution:
         raise ValidationError({'resolution': '完成或拒绝隐私请求时必须填写处理结论。'})
+
+    if target == 'completed' and privacy_request.request_type == 'export':
+        relationships = privacy_subject_relationship_ids(site=privacy_request.site,
+            submission_ids=privacy_subject_submissions(privacy_request).values_list('pk', flat=True))
+        review = verify_company_shared_review(item=privacy_request, relationships=relationships,
+            actor=actor, confirmed=shared_review_confirmed, version=shared_review_version,
+            note=cleaned_resolution)
+        if review:
+            privacy_request.request_json = {**(privacy_request.request_json or {}),
+                'company_shared_review': review}
 
     now = timezone.now()
     privacy_request.status = target
@@ -166,6 +178,7 @@ def transition_privacy_request(
         update_fields=[
             'status', 'handled_by_user', 'resolution', 'verified_at',
             'completed_at', 'updated_at',
+            'request_json',
         ]
     )
     return privacy_request
@@ -233,7 +246,7 @@ def build_privacy_export(privacy_request: PrivacyRequest) -> dict:
     company_ids = relationship_ids['company_ids']
     contact_ids = relationship_ids['contact_ids']
     opportunity_ids = relationship_ids['opportunity_ids']
-    subject_scope = all_linked_targets_in_scope_q(
+    subject_scope = personal_record_scope(
         **relationship_ids,
     )
     activities = Activity.objects.filter(
@@ -246,6 +259,7 @@ def build_privacy_export(privacy_request: PrivacyRequest) -> dict:
     ).filter(subject_scope)
     return {
         'generated_at': timezone.now(),
+        'company_shared_review': company_shared_review(item=privacy_request, relationships=relationship_ids),
         'request': {
             'id': privacy_request.id,
             'request_type': privacy_request.request_type,
@@ -311,6 +325,8 @@ def execute_privacy_action(
     privacy_request: PrivacyRequest,
     actor,
     operator_note: str = '',
+    shared_review_confirmed: bool = False,
+    shared_review_version: str = '',
 ) -> dict:
     if privacy_request.status != 'processing':
         raise ValidationError({'status': '隐私请求进入“处理中”后才能执行。'})
@@ -326,6 +342,11 @@ def execute_privacy_action(
         submission_ids=submission_ids,
     )
     contact_ids = relationship_ids['contact_ids']
+    shared_review = None
+    if privacy_request.request_type in {'delete', 'restrict'}:
+        shared_review = verify_company_shared_review(item=privacy_request, relationships=relationship_ids,
+            actor=actor, confirmed=shared_review_confirmed, version=shared_review_version,
+            note=operator_note)
     now = timezone.now()
 
     for submission in submissions.select_related('form'):
@@ -373,7 +394,7 @@ def execute_privacy_action(
     elif privacy_request.request_type == 'delete':
         attachments_removed = retire_private_attachments(
             CrmAttachment.objects.filter(site=privacy_request.site).filter(
-                all_linked_targets_in_scope_q(**relationship_ids)
+                personal_record_scope(**relationship_ids)
             ),
             reason='privacy_request',
         )
@@ -439,6 +460,9 @@ def execute_privacy_action(
         'contact_count': len(contact_ids),
         'retained_immutable_activity_count': retained_evidence,
     }
+    if shared_review:
+        privacy_request.request_json['company_shared_review'] = shared_review
+        resolution += f' 公司共享资料 {shared_review["total"]} 项已由处理人核对，系统保留。'
     note = str(operator_note or '').strip()
     if note:
         privacy_request.request_json.update(execution_note=note, execution_summary=resolution)

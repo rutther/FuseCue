@@ -1582,6 +1582,8 @@ def privacy_request_manage(request, privacy_request_id: int):
                                 target_status=target_status,
                                 actor=actor,
                                 resolution=form.cleaned_data['resolution'],
+                                shared_review_confirmed=form.cleaned_data['shared_review_confirmed'],
+                                shared_review_version=form.cleaned_data['shared_review_version'],
                             )
                             record_audit(
                                 actor=actor,
@@ -1605,6 +1607,8 @@ def privacy_request_manage(request, privacy_request_id: int):
                                 privacy_request=item,
                                 actor=actor,
                                 operator_note=form.cleaned_data['resolution'],
+                                shared_review_confirmed=form.cleaned_data['shared_review_confirmed'],
+                                shared_review_version=form.cleaned_data['shared_review_version'],
                             )
                             record_audit(
                                 actor=actor,
@@ -1638,6 +1642,14 @@ def privacy_request_manage(request, privacy_request_id: int):
         )
 
     item.refresh_from_db()
+    impact = privacy_request_impact(item)
+    if form.is_bound and form.data.get('shared_review_confirmed') and (
+        'shared_review_confirmed' in form.errors
+        or form.data.get('shared_review_version') != impact['company_shared_review']['version']
+    ):
+        # Bind the checkbox to exactly the snapshot rendered on this response.
+        form.data = form.data.copy()
+        form.data.pop('shared_review_confirmed', None)
     allowed = PRIVACY_TRANSITIONS.get(item.status, frozenset())
     status_rank = {'pending': 0, 'verified': 1, 'processing': 2, 'completed': 3}.get(item.status, 0)
     status_steps = []
@@ -1662,6 +1674,13 @@ def privacy_request_manage(request, privacy_request_id: int):
         'rejected': '已拒绝',
     }
     subject_record_count = privacy_subject_submissions(item).count()
+    privacy_can_open_submission = bool(
+        item.submission_id
+        and lead_queryset_for_user(
+            LeadSubmission.objects.filter(site=site, id=item.submission_id),
+            request.user,
+        ).exists()
+    )
     return render_form_console(
         request,
         section_key='marketing_privacy',
@@ -1675,6 +1694,7 @@ def privacy_request_manage(request, privacy_request_id: int):
         extra_stylesheets=['console/privacy-workflow.css'],
         extra_context={
             'privacy_request': item,
+            'privacy_can_open_submission': privacy_can_open_submission,
             'privacy_workflow_form': form,
             'privacy_type_label': type_labels.get(item.request_type, item.request_type),
             'privacy_status_label': status_labels.get(item.status, item.status),
@@ -1699,7 +1719,7 @@ def privacy_request_manage(request, privacy_request_id: int):
             ),
             'required_confirmation': 'DELETE' if item.request_type == 'delete' else 'EXECUTE',
             'editor_locale': locale,
-            'privacy_impact': privacy_request_impact(item),
+            'privacy_impact': impact,
             'privacy_back_url': (
                 reverse('console:system_data_governance')
                 if return_context

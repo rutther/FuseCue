@@ -40,8 +40,10 @@
                     <div>
                         <dt>关联线索</dt>
                         <dd>
-                            {% if privacy_request.submission_id %}
+                            {% if privacy_request.submission_id and privacy_can_open_submission %}
                                 <a href="{% url 'console:lead_submission_edit' privacy_request.submission_id %}">线索 #{{ privacy_request.submission_id }}</a>
+                            {% elif privacy_request.submission_id %}
+                                线索 #{{ privacy_request.submission_id }} · 需销售角色协助核对
                             {% else %}未指定，由身份字段匹配{% endif %}
                         </dd>
                     </div>
@@ -49,24 +51,48 @@
                 </dl>
             </section>
 
-            {% if can_execute %}
+            {% if can_execute or can_export %}
                 <section class="editor-card privacy-impact-card">
                     <div class="editor-card-head">
                         <div>
-                            <h2>执行影响范围</h2>
+                            <h2>个人资料范围</h2>
                             <p>根据已核验主体和同站点对象关系实时计算；实际执行时服务端会重新锁定并校验。</p>
                         </div>
                     </div>
                     <dl class="privacy-impact-grid">
                         <div><dt>线索</dt><dd>{{ privacy_impact.submissions }}</dd></div>
                         <div><dt>联系人</dt><dd>{{ privacy_impact.contacts }}</dd></div>
-                        <div><dt>企业 / 机会</dt><dd>{{ privacy_impact.companies }} / {{ privacy_impact.opportunities }}</dd></div>
+                        <div><dt>关联企业 / 个人机会</dt><dd>{{ privacy_impact.companies }} / {{ privacy_impact.opportunities }}</dd></div>
                         <div><dt>私有附件</dt><dd>{{ privacy_impact.attachments }}</dd></div>
                         <div><dt>任务</dt><dd>{{ privacy_impact.tasks }}</dd></div>
                         <div class="is-retained"><dt>不可变活动</dt><dd>{{ privacy_impact.activities }}</dd></div>
                     </dl>
                 </section>
 
+            {% endif %}
+
+            {% if privacy_impact.company_shared_review.total %}
+                <section class="editor-card privacy-impact-card">
+                    <div class="editor-card-head"><div><h2>{% if privacy_request.status == 'completed' %}公司共享资料保留记录{% else %}公司共享资料待核对{% endif %}</h2>
+                        <p>{% if privacy_request.status == 'completed' %}这里显示公司共享资料的当前数量，本次核对依据请查看处理记录。{% else %}{{ privacy_impact.company_shared_review.reason }}{% endif %}</p></div></div>
+                    <dl class="privacy-impact-grid">
+                        <div class="is-retained"><dt>附件</dt><dd>{{ privacy_impact.company_shared_review.counts.attachments }}</dd></div>
+                        <div class="is-retained"><dt>任务</dt><dd>{{ privacy_impact.company_shared_review.counts.tasks }}</dd></div>
+                        <div class="is-retained"><dt>活动</dt><dd>{{ privacy_impact.company_shared_review.counts.activities }}</dd></div>
+                    </dl>
+                    {% if can_execute or can_complete_export %}
+                        <div class="field-grid cols-1">
+                            <label class="field">{{ privacy_workflow_form.shared_review_confirmed }}
+                                <span>{{ privacy_workflow_form.shared_review_confirmed.label }}</span></label>
+                            <input type="hidden" name="shared_review_version" value="{{ privacy_impact.company_shared_review.version }}">
+                            <small class="field-help">请在处理记录中填写核对依据。未核对前不能完成请求；系统不会自动修改这些共享资料。</small>
+                            {% for error in privacy_workflow_form.shared_review_confirmed.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
+                        </div>
+                    {% endif %}
+                </section>
+            {% endif %}
+
+            {% if can_execute %}
                 <section class="editor-card privacy-danger-card">
                     <div class="editor-card-head">
                         <div>
