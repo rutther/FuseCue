@@ -1625,11 +1625,6 @@ def privacy_request_manage(request, privacy_request_id: int):
                             raise ValidationError({'__all__': '未识别的处理动作。'})
                     except ValidationError as exc:
                         _add_privacy_form_errors(form, exc)
-                        if 'shared_review_confirmed' in form.errors:
-                            # A failed old assertion cannot silently authorize
-                            # the fresh snapshot now rendered below.
-                            form.data = form.data.copy()
-                            form.data['shared_review_confirmed'] = ''
                     else:
                         saved = True
             if saved:
@@ -1647,6 +1642,14 @@ def privacy_request_manage(request, privacy_request_id: int):
         )
 
     item.refresh_from_db()
+    impact = privacy_request_impact(item)
+    if form.is_bound and form.data.get('shared_review_confirmed') and (
+        'shared_review_confirmed' in form.errors
+        or form.data.get('shared_review_version') != impact['company_shared_review']['version']
+    ):
+        # Bind the checkbox to exactly the snapshot rendered on this response.
+        form.data = form.data.copy()
+        form.data.pop('shared_review_confirmed', None)
     allowed = PRIVACY_TRANSITIONS.get(item.status, frozenset())
     status_rank = {'pending': 0, 'verified': 1, 'processing': 2, 'completed': 3}.get(item.status, 0)
     status_steps = []
@@ -1716,7 +1719,7 @@ def privacy_request_manage(request, privacy_request_id: int):
             ),
             'required_confirmation': 'DELETE' if item.request_type == 'delete' else 'EXECUTE',
             'editor_locale': locale,
-            'privacy_impact': privacy_request_impact(item),
+            'privacy_impact': impact,
             'privacy_back_url': (
                 reverse('console:system_data_governance')
                 if return_context

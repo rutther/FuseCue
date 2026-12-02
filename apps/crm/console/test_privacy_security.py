@@ -756,6 +756,12 @@ class PrivacySecurityRegressionTests(TestCase):
         self.client.force_login(self.admin)
         request.session = self.client.session
         with patch.object(views, 'default_site_locale', return_value=(self.site, self.locale)):
+            request.POST = request.POST.copy()
+            request.POST['confirm'] = 'TYPED INCORRECTLY'
+            invalid_word = views.privacy_request_manage(request, item.id)
+            self.assertContains(invalid_word, 'DELETE')
+            self.assertNotRegex(invalid_word.content.decode(), r'<input[^>]*name="shared_review_confirmed"[^>]*\bchecked\b')
+            request.POST['confirm'] = 'DELETE'
             response = views.privacy_request_manage(request, item.id)
         self.assertContains(response, '公司共享资料已变化')
         self.assertContains(response, '公司共享资料待核对')
