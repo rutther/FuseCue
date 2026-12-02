@@ -19,14 +19,10 @@ def client_for(binding):
 
 
 def send(binding, payload, idempotency_key):
-    payload=dict(payload)
-    reference=payload.pop('_siteos_delivery_reference',None)
-    provider_key=idempotency_key
-    if reference is not None:
-        if not isinstance(reference,str) or not 1<=len(reference)<=200:
-            raise DeliveryRejected('发送尝试关联无效，消息尚未发出。')
-        if binding.connection.provider=='meta':payload['biz_opaque_callback_data']=reference
-        elif binding.connection.provider=='ycloud':provider_key=reference
+    payload = dict(payload)
+    reference = payload.pop('_siteos_delivery_reference', None)
+    if reference is not None and (not isinstance(reference, str) or not 1 <= len(reference) <= 200):
+        raise DeliveryRejected('发送尝试关联无效，消息尚未发出。')
     try:
         client = client_for(binding)
     except (PermissionDenied, ValidationError, ValueError, KeyError):
@@ -39,6 +35,12 @@ def send(binding, payload, idempotency_key):
                 check_before_send(binding, payload, idempotency_key)
             except (ValidationError, PermissionDenied, ValueError, WhatsAppCloudError):
                 raise DeliveryRejected('平台模板暂不能确认，消息尚未发出。') from None
+        provider_key = idempotency_key
+        if reference is not None:
+            if binding.connection.provider == 'meta':
+                payload['biz_opaque_callback_data'] = reference
+            elif binding.connection.provider == 'ycloud':
+                provider_key = reference
         return client.send_message(payload=payload, idempotency_key=provider_key)
     except WhatsAppCloudError as error:
         if error.ambiguous:

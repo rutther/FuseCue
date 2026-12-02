@@ -95,6 +95,29 @@ class ChannelTemplateTests(WorkspaceFixture, TestCase):
                 send(message.binding, message.parameters, str(message.message_key))
         transport.send_message.assert_not_called()
 
+    def test_approved_meta_template_keeps_callback_reference_at_transport_boundary(self):
+        from service.channel_runtime import send
+        from service.channel_templates import queue
+
+        connection = self.thread.account.active_binding.connection
+        connection.provider = 'meta'
+        connection.save(update_fields=['provider'])
+        template = self.imported()
+        message = queue(self.context, self.thread.pk, template_id=template.pk,
+            values={'template_body_1': 'Synthetic'}, expected_revision=self.thread.revision,
+            idempotency_key='template-with-reference')
+        reference = 'cv1:synthetic-template-attempt'
+        key = str(message.message_key)
+        queued = {**message.parameters, '_siteos_delivery_reference': reference}
+        transport = Mock()
+        with patch('service.channel_runtime.client_for', return_value=transport), patch(
+                'service.channel_templates.fetch', return_value=self.definition):
+            send(message.binding, queued, key)
+        transport.send_message.assert_called_once_with(
+            payload={**message.parameters, 'biz_opaque_callback_data': reference}, idempotency_key=key)
+        message.refresh_from_db()
+        self.assertNotIn('biz_opaque_callback_data', message.parameters)
+
     def test_composer_page_uses_provider_fields_and_preserves_rejected_draft(self):
         template = self.imported()
         url = self.root + f'conversations/{self.thread.pk}/template/'
