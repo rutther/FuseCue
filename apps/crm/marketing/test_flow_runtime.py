@@ -7,15 +7,17 @@ from django.contrib.auth.models import Group
 from django.db import connection
 from console.access import GROUP_BY_ROLE, ROLE_SYSTEM_ADMIN
 from console.test_flow_workspace import FlowWorkspaceTests
+from console import test_public_lead_capture as capture_tests
+from leads.models import LeadMeasurementRoute
 from marketing import models
 
 
 @override_settings(SITEOS_META_RUNTIME_ENABLED=True, SITEOS_META_RUNTIME_ENVIRONMENT='test',
                    SITEOS_META_RUNTIME_LOADER_VERSION=2)
 class FlowRuntimeTests(TestCase):
-    models = FlowWorkspaceTests.models + tuple(getattr(models, name) for name in
-        ('MarketingRuntimeBinding', 'MarketingRuntimeRevision', 'MarketingRuntimeCommand')
-        if hasattr(models, name))
+    models = tuple(dict.fromkeys((*capture_tests.PublicLeadCaptureVerticalTests.unmanaged_models,
+        *FlowWorkspaceTests.models, LeadMeasurementRoute, models.MarketingRuntimeBinding,
+        models.MarketingRuntimeRevision, models.MarketingRuntimeCommand)))
     @classmethod
     def setUpClass(cls):
         cls.created_models = []
@@ -153,7 +155,7 @@ class FlowRuntimeTests(TestCase):
         self.assertEqual(row['scopeLabel'], '待应用范围')
         self.assertEqual(row['formName'], '项目询盘')
 
-    def test_apply_pause_resume_creates_new_generation(self):
+    def test_pause_and_resume_the_same_scope_preserves_queued_generation(self):
         integration, state = self.applied()
         first = state['activeRevision']['key']
         self.assertEqual(state['runtimeState'], 'applied')
@@ -164,7 +166,7 @@ class FlowRuntimeTests(TestCase):
         with patch('marketing.flow_runtime.credential_available', return_value=True):
             resumed = self.act('resume', configHash=paused['configHash'],
                                expectedFlowVersion=paused['flowVersion'])
-        self.assertNotEqual(resumed['activeRevision']['key'], first)
+        self.assertEqual(resumed['activeRevision']['key'], first)
         self.assertEqual(resumed['verificationState'], 'untested')
 
     def test_retry_and_conflict(self):

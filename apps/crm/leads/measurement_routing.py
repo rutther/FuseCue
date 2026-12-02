@@ -8,6 +8,9 @@ from marketing.measurement_context import validate_measurement_context
 from marketing.runtime_contract import source_path
 from .models import LeadMeasurementRoute
 
+ROUTE_PAUSED_MESSAGE = '方案已暂停，待恢复后复核原事件；尚未发送。'
+ROUTE_REVIEW_MESSAGE = '原运行版本或目标已变化，需人工核对；不会转投新目标。'
+
 
 def legacy_integrations(site):
     return MarketingIntegration.objects.select_related('provider').filter(site=site,
@@ -49,11 +52,16 @@ def capture_submission_routes(submission, token):
     submission.save(update_fields=['config_json','updated_at'])
 
 
-def integration_sendable(submission, integration, stage_key):
-    if (submission.trashed_at is not None or not integration.enabled or integration.site_id != submission.site_id or
+def routing_business_permitted(submission, integration):
+    return not (submission.trashed_at is not None or not submission.site.enabled or not integration.enabled or integration.site_id != submission.site_id or
         integration.environment != runtime_environment() or not submission.form.capi_enabled or
         not (submission.consent_json or {}).get('marketing') or submission.stage == 'spam' or
-        (submission.config_json or {}).get('archived') or (submission.config_json or {}).get('privacy_deleted')):
+        (submission.config_json or {}).get('archived') or (submission.config_json or {}).get('privacy_deleted') or
+        (submission.config_json or {}).get('privacy_restricted'))
+
+
+def integration_sendable(submission, integration, stage_key):
+    if not routing_business_permitted(submission, integration):
         return False
     if not (submission.config_json or {}).get('measurement_routing_version'):
         return integration.routing_mode == 'legacy_site'
@@ -62,8 +70,47 @@ def integration_sendable(submission, integration, stage_key):
         return False
     if route.routing_mode == 'legacy_site':
         return integration.routing_mode == 'legacy_site'
-    return runtime_enabled() and effective_revisions(submission.site).filter(
+    return integration.routing_mode == 'flow_scoped' and runtime_enabled() and effective_revisions(submission.site).filter(
         integration=integration, revision_key__in=route.revision_keys).exists()
+
+
+def runtime_route_wait_reason(submission, integration, stage_key):
+    """Distinguish a recoverable runtime wait from an independent send prohibition."""
+    from django.db.models import F
+    from marketing.models import MarketingRuntimeRevision
+    if not routing_business_permitted(submission, integration) or not runtime_enabled():
+        return ''
+    route = LeadMeasurementRoute.objects.filter(submission=submission, integration=integration,
+        routing_mode='flow_scoped').first()
+    if not route or stage_key not in route.event_contract or integration_sendable(submission,integration,stage_key):
+        return ''
+    if route.pixel_id != integration.public_id or integration.routing_mode != 'flow_scoped':
+        return ROUTE_REVIEW_MESSAGE
+    paused = MarketingRuntimeRevision.objects.filter(revision_key__in=route.revision_keys,
+        site=submission.site,environment=runtime_environment(),integration=integration,pixel_id=route.pixel_id,
+        binding__integration=integration,binding__loop__site=submission.site,
+        binding__loop__environment=runtime_environment(),binding__paused=True,
+        binding__active_revision_key=F('revision_key')).exclude(binding__loop__status='archived').exists()
+    return ROUTE_PAUSED_MESSAGE if paused else ROUTE_REVIEW_MESSAGE
+
+
+def lock_runtime_route_bindings(submission, integration):
+    """Last-handoff ordering: integration first, then original binding rows.
+
+    Runtime commands use this same integration-before-binding order. The
+    lock lets either the final gate or pause win, never a pause acknowledgment
+    followed by an earlier eligibility decision committing afterward.
+    """
+    if not (submission.config_json or {}).get('measurement_routing_version'):
+        return
+    from marketing.models import MarketingRuntimeBinding, MarketingRuntimeRevision
+    route = LeadMeasurementRoute.objects.filter(submission=submission, integration=integration,
+        routing_mode='flow_scoped').first()
+    if route:
+        bindings = MarketingRuntimeRevision.objects.filter(site=submission.site,
+            integration=integration, revision_key__in=route.revision_keys).values('binding_id')
+        list(MarketingRuntimeBinding.objects.select_for_update(of=('self',))
+            .filter(pk__in=bindings).order_by('pk').values_list('pk',flat=True))
 
 
 def select_meta_integrations(submission, stage_key):

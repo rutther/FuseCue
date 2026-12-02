@@ -1042,8 +1042,10 @@ def dispatch_pending_outbox(
     if failed_before is not None:
         retry_filter &= Q(status__in=['pending', 'processing']) | Q(status='failed', updated_at__lte=failed_before)
     retry_filter &= Q(next_attempt_at__isnull=True) | Q(next_attempt_at__lte=now)
+    from django.db.models.functions import Coalesce
     queryset = (LeadEventOutbox.objects.select_related('integration__provider')
-                .filter(retry_filter, submission__trashed_at__isnull=True).order_by('created_at', 'id'))
+                .filter(retry_filter, submission__trashed_at__isnull=True)
+                .order_by(Coalesce('next_attempt_at', 'created_at'), 'id'))
     if submission is not None:
         queryset = queryset.filter(submission=submission)
     if site is not None:

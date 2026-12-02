@@ -147,6 +147,61 @@ class MeasurementRoutingTests(TestCase):
         submission = lm.LeadSubmission.objects.get()
         self.assertEqual([i.public_id for i in select_meta_integrations(submission,'qualified')], ['111111111'])
 
+    @patch('marketing.flow_runtime.credential_available', return_value=True)
+    def test_queue_counts_only_original_binding_and_rechecks_consent(self, _credential):
+        self.submit(self.payload())
+        impact = runtime_snapshot(self.loop)['queueImpact']
+        self.assertEqual((impact['total'], impact['canContinue'], impact['blocked']), (1, 1, 0))
+        self.act('pause')
+        self.assertEqual(runtime_snapshot(self.loop)['queueImpact']['canContinue'], 1)
+        lm.LeadSubmission.objects.update(consent_json={'marketing': False})
+        impact = runtime_snapshot(self.loop)['queueImpact']
+        self.assertEqual((impact['total'], impact['canContinue'], impact['blocked']), (1, 0, 1))
+
+    def test_meta_time_gate_preserves_original_timestamp_and_enforces_both_windows(self):
+        from django.utils import timezone
+        from leads.meta_event_policy import meta_event_time_error
+        now = timezone.now()
+        stamp = int(now.timestamp())
+        for value, mirrored, blocked in [
+            (None, False, True), (False, False, True), (stamp + 1, False, True),
+            (stamp - 2*86400 + 1, True, False), (stamp - 2*86400, True, True),
+            (stamp - 7*86400, False, False), (stamp - 7*86400 - 1, False, True),
+        ]:
+            with self.subTest(value=value, mirrored=mirrored):
+                payload = {'event_time': value}
+                self.assertEqual(bool(meta_event_time_error(payload, now=now, browser_mirrored=mirrored)), blocked)
+                self.assertEqual(payload['event_time'], value)
+
+    def test_paused_route_does_not_starve_another_destination_and_expires_without_delivery(self):
+        from datetime import timedelta
+        from django.utils import timezone
+        from leads.services import dispatch_pending_outbox, dispatch_outbox_event
+        self.submit(self.payload())
+        scoped = lm.LeadEventOutbox.objects.get(integration__routing_mode='flow_scoped')
+        legacy = lm.LeadEventOutbox.objects.get(integration=self.legacy)
+        now = timezone.now()
+        # A previous provider failure has its own repairable receipt.
+        lm.LeadEventOutbox.objects.filter(pk=scoped.pk).update(created_at=now-timedelta(minutes=5), status='failed')
+        lm.LeadEventAttempt.objects.create(outbox=scoped, generation=1, attempt_number=1,
+            state='failed', result_status='failed', lead_version=scoped.submission.updated_at,
+            integration_version=scoped.integration.updated_at, event_id=scoped.event_id,
+            public_id=scoped.integration.public_id, payload_hash='synthetic', finished_at=now)
+        self.act('pause')
+        with patch('leads.services.dispatch_meta_outbox_event', return_value=True) as transport:
+            self.assertEqual(dispatch_pending_outbox(limit=1), (1, 0))
+            scoped.refresh_from_db()
+            self.assertGreater(scoped.next_attempt_at, now)
+            self.assertEqual(scoped.status, 'pending')
+            self.assertEqual(dispatch_pending_outbox(limit=1), (1, 1))
+            self.assertEqual(transport.call_args.args[0].pk, legacy.pk)
+            scoped.payload_json['event_time'] = int((now-timedelta(days=8)).timestamp())
+            scoped.save(update_fields=['payload_json'])
+            self.assertFalse(dispatch_outbox_event(scoped))
+            scoped.refresh_from_db()
+            self.assertEqual((scoped.status, scoped.next_attempt_at), ('skipped', None))
+            transport.assert_called_once()
+
     def test_shared_pixel_routes_once_and_survives_one_flow_pause(self):
         # Catches routing per binding (duplicates) or pause disabling a shared integration.
         other = create_flow(site=self.site, actor=self.admin, data={

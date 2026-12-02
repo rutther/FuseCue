@@ -61,7 +61,8 @@ class MarketingReviewTests(TestCase):
                          'test_event_code': 'synthetic-only' if test_mode else ''})
         self.event = LeadEventOutbox.objects.create(submission=self.lead, integration=integration,
             stage_key='qualified', event_name='qualified_lead', event_id='synthetic-complete-event-' + str(integration.pk),
-            payload_json={'fixture': True, 'validateOnly': validation}, status='unknown', attempts=1,
+            payload_json={'fixture': True, 'validateOnly': validation, 'event_time': int(now.timestamp())},
+            status='unknown', attempts=1,
             delivery_mode='validation' if validation else 'test' if test_mode else 'live')
         LeadEventOutbox.objects.filter(pk=self.event.pk).update(updated_at=now - timedelta(minutes=15),
             last_attempt_at=now - timedelta(minutes=15))
