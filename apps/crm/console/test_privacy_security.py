@@ -176,6 +176,11 @@ class PrivacySecurityRegressionTests(TestCase):
             stage_updated_at=self.now - timedelta(days=20),
         )
 
+    def _site_policy(self, **values):
+        # PostgreSQL creates this row with the site. SQLite fixtures start empty.
+        policy, _ = RetentionPolicy.objects.update_or_create(site=self.site, defaults=values)
+        return policy
+
     def _converted_contact(self, lead: LeadSubmission, *, full_name: str) -> Contact:
         company = Company.objects.create(
             site=self.site,
@@ -254,8 +259,7 @@ class PrivacySecurityRegressionTests(TestCase):
             phone_normalized='+971511111111',
             status='active',
         )
-        policy = RetentionPolicy.objects.create(
-            site=self.site,
+        policy = self._site_policy(
             enabled=True,
             lead_pii_retention_days=7,
             inbound_payload_retention_days=90,
@@ -358,8 +362,7 @@ class PrivacySecurityRegressionTests(TestCase):
             storage_path='privacy/mixed-cross-site.pdf',
             status='active',
         )
-        policy = RetentionPolicy.objects.create(
-            site=self.site,
+        policy = self._site_policy(
             enabled=True,
             lead_pii_retention_days=7,
             inbound_payload_retention_days=90,
@@ -393,8 +396,7 @@ class PrivacySecurityRegressionTests(TestCase):
     def test_retention_execution_rolls_back_when_audit_write_fails(self):
         lead = self._lead(full_name='Retention Audit Subject', stage='won')
         contact = self._converted_contact(lead, full_name='Retention Audit Contact')
-        RetentionPolicy.objects.create(
-            site=self.site,
+        self._site_policy(
             enabled=True,
             lead_pii_retention_days=7,
             inbound_payload_retention_days=90,
@@ -445,13 +447,13 @@ class PrivacySecurityRegressionTests(TestCase):
         subject_company = contact.company
         subject_team = SalesTeam.objects.create(
             site=self.site,
-            code='privacy-subject-team',
+            code='privacy_subject_team',
             name='Privacy Subject Team',
             enabled=True,
         )
         unrelated_team = SalesTeam.objects.create(
             site=self.site,
-            code='privacy-unrelated-team',
+            code='privacy_unrelated_team',
             name='Privacy Unrelated Team',
             enabled=True,
         )
@@ -624,8 +626,7 @@ class PrivacySecurityRegressionTests(TestCase):
         self.assertIsNone(item.verified_at)
 
     def test_api_retention_policy_update_rolls_back_when_audit_write_fails(self):
-        policy = RetentionPolicy.objects.create(
-            site=self.site,
+        policy = self._site_policy(
             enabled=False,
             lead_pii_retention_days=0,
             inbound_payload_retention_days=90,
@@ -727,7 +728,7 @@ class PrivacySecurityRegressionTests(TestCase):
         item.request_type = 'export'
         item.save(update_fields=['request_type'])
         CrmAttachment.objects.create(site=self.site, company=contact.company, title='Shared reference',
-            original_name='shared.txt', uploaded_by_user=self.admin, status='active')
+            original_name='shared.txt', storage_path='fixtures/shared.txt', uploaded_by_user=self.admin, status='active')
         scope = build_privacy_export(item)['company_shared_review']
         with self.assertRaises(ValidationError):
             transition_privacy_request(privacy_request=item, actor=self.admin, target_status='completed',
@@ -743,7 +744,8 @@ class PrivacySecurityRegressionTests(TestCase):
         contact = self._converted_contact(lead, full_name='Synthetic review contact')
         item = self._processing_delete_request(lead)
         shared = CrmAttachment.objects.create(site=self.site, company=contact.company,
-            uploaded_by_user=self.admin, title='Shared file', original_name='shared.txt', status='active')
+            uploaded_by_user=self.admin, title='Shared file', original_name='shared.txt',
+            storage_path='fixtures/shared.txt', status='active')
         version = build_privacy_export(item)['company_shared_review']['version']
         CrmAttachment.objects.filter(pk=shared.pk).update(title='Updated company file')
         request = self.factory.post(reverse('console:privacy_request_manage', args=[item.id]), {
@@ -805,8 +807,7 @@ class PrivacySecurityRegressionTests(TestCase):
         audit.assert_not_called()
 
     def test_page_retention_policy_rejects_a_stale_version(self):
-        policy = RetentionPolicy.objects.create(
-            site=self.site,
+        policy = self._site_policy(
             enabled=False,
             lead_pii_retention_days=0,
             inbound_payload_retention_days=90,
@@ -846,8 +847,7 @@ class PrivacySecurityRegressionTests(TestCase):
         audit.assert_not_called()
 
     def test_page_retention_policy_save_rolls_back_when_audit_fails(self):
-        policy = RetentionPolicy.objects.create(
-            site=self.site,
+        policy = self._site_policy(
             enabled=False,
             lead_pii_retention_days=0,
             inbound_payload_retention_days=90,
@@ -886,7 +886,7 @@ class PrivacySecurityRegressionTests(TestCase):
         self.assertEqual(policy.inbound_payload_retention_days, 90)
 
     def test_data_governance_audit_evidence_is_scoped_to_the_current_site(self):
-        policy = RetentionPolicy.objects.create(site=self.site)
+        policy = self._site_policy()
         local_request = PrivacyRequest.objects.create(
             site=self.site,
             request_type='export',
