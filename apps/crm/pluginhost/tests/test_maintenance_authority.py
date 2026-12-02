@@ -32,6 +32,7 @@ def delete_fixture_actor(actor_id):
 
 @override_settings(SITEOS_SERVICE_INSTALL_AGENTS=AGENTS,SITEOS_PLUGIN_DEPLOYMENT_OPERATOR_GROUPS=())
 class HostMaintenanceAuthorityTests(TransactionTestCase):
+    tags = {'local_root_authority'}
     def _fixture_teardown(self):
         from django.contrib.sessions.models import Session
         from pluginhost.models import ServiceMaintenanceSession, ServiceMaintenanceTicket

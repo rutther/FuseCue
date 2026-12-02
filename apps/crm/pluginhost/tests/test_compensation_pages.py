@@ -23,6 +23,7 @@ import test_compensation_cleanup as cleanup_fixture
 
 
 class _HostFixture:
+    tags = {'local_root_authority'}
     published=False
     normal_published=False
     business_published=False

@@ -12,6 +12,7 @@ from pluginhost.tests import test_maintenance_authority as existing
 
 @override_settings(SITEOS_SERVICE_INSTALL_AGENTS=AGENTS,SITEOS_PLUGIN_DEPLOYMENT_OPERATOR_GROUPS=())
 class MaintenanceLogoutRetryTests(TransactionTestCase):
+    tags = {'local_root_authority'}
     def setUp(self):
         existing.HostMaintenanceAuthorityTests.setUp(self)
         self.owned_session_key=self.request.session.session_key
