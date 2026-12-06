@@ -1,24 +1,18 @@
 # Vorntek
 
-[安装可选插件](deploy/plugins/README.md) · [接入主机资源监控](deploy/host-monitor/README.md)
-
-面向工业 B2B 团队、可自行部署的网站与业务管理系统，包含 PostgreSQL、Docker Compose、
-可配置询盘、CRM、营销闭环、内容发布、账号权限及备份恢复工具。
-
 [English](README.md)
 
-可替换的工业企业示例包含六种设备、应用方案、工程指南、三维模型与询盘表单。
-底层业务字段和分类可以配置，不把工业示例变成固定行业规则。
-参见[发行范围](docs/RELEASE_SCOPE.md)和[当前验证状态](docs/IMPLEMENTATION_STATUS.md)。
+Vorntek 把工业企业的官网和销售后台连在一起。客户在产品页提交询盘，销售可以在后台分配负责人、记录下一步跟进。网站、客户资料和数据库都由企业自己托管。
 
-当前公开预发布版是
-[v0.2.0-rc.5](https://github.com/rutther/vorntek/releases/tag/v0.2.0-rc.5)。
-精确源码、CI、下载、升级、部署与浏览器边界见
-[rc.5 发行说明](docs/releases/0.2.0-rc.5.md)、
-[验收记录](docs/releases/0.2.0-rc.5-acceptance.md)和
-[当前验证状态](docs/IMPLEMENTATION_STATUS.md)。当前源码版本以
-[`VERSION`](VERSION) 与 `/healthz/` 为准；[验证状态](docs/IMPLEMENTATION_STATUS.md)
-将本地、远程 CI、公开下载证据与任何运行中的部署分开记录。
+| 你想做什么 | 从哪里开始 |
+| --- | --- |
+| 第一次安装 | [下载已发布版本](https://github.com/rutther/vorntek/releases/latest)，解压后按**压缩包里的中文说明**安装。服务器需要 Python 3、Docker Engine 和支持 Linux 容器的 Docker Compose。 |
+| 试用开发中的功能 | 按[本分支的安装步骤](#隔离安装)在独立环境试用。[源码版本号](VERSION)可能比下载页更新。 |
+| 升级正在使用的系统 | 先[备份数据库、文件和密钥](docs/BACKUP_RESTORE.md)，再按[升级指南](docs/UPGRADE.md)操作。 |
+
+**版本怎么选？** 版本号里的 `rc` 表示“候选版”。[0.2.0 的第 6 个候选版](docs/releases/0.2.0-rc.6.md)已发布，改进了销售线索的分页和批量处理。[第 8 个候选版的源码](docs/releases/0.2.0-rc.8.md)可供试用，增加了询盘邮件提醒、获客路径图和独立会话服务接入。安装前可在[下载页](https://github.com/rutther/vorntek/releases/latest)确认最新发布版本。
+
+[发行范围](docs/RELEASE_SCOPE.md) · [已验证的功能](docs/IMPLEMENTATION_STATUS.md) · [安装可选插件](deploy/plugins/README.md) · [接入主机监控](deploy/host-monitor/README.md)
 
 ## 包含什么
 

@@ -1,29 +1,18 @@
 # Vorntek
 
-A self-hosted website and business-management system for industrial B2B teams, with
-PostgreSQL, Docker Compose, configurable inquiries, CRM, marketing workflows,
-content delivery, roles and recovery tooling.
+[简体中文](README.zh-CN.md)
 
-[中文说明](README.zh-CN.md)
+Vorntek connects an industrial company's website to its sales desk. When a visitor submits a product inquiry, sales can assign the lead and track the follow-up. The company hosts the website, CRM and PostgreSQL database on its own server.
 
-[Install and operate optional plugins](deploy/plugins/README.md) ·
-[Host resource monitoring](deploy/host-monitor/README.md)
+| What would you like to do? | Start here |
+| --- | --- |
+| Install a published version | [Download the latest release](https://github.com/rutther/vorntek/releases/latest). Unpack the source and follow the README **inside that download**. You need Python 3, Docker Engine and Docker Compose with Linux containers. |
+| Try this branch | Follow the [isolated quick start](#isolated-quick-start). The [source version](VERSION) can be newer than the latest download. |
+| Upgrade an existing installation | [Back up the database, files and secrets](docs/BACKUP_RESTORE.md), then follow the [upgrade guide](docs/UPGRADE.md). |
 
-The replaceable industrial company example includes six equipment concepts,
-application pages, engineering guides, product models and inquiry forms. The
-application supports configurable business fields rather than fixed industry
-categories. See [release scope](docs/RELEASE_SCOPE.md) and
-[current verification status](docs/IMPLEMENTATION_STATUS.md).
+**Which version should I use?** `rc` means release candidate. [Candidate 6 for 0.2.0](https://github.com/rutther/vorntek/releases/tag/v0.2.0-rc.6) shipped lead pagination and bulk actions. Candidate 8 is available to try from source and adds lead email rules, an inquiry routing diagram and an optional connection to a standalone conversation service. [Candidate 8 notes in Chinese](docs/releases/0.2.0-rc.8.md) · [Verification status](docs/IMPLEMENTATION_STATUS.md)
 
-The current public prerelease is
-[v0.2.0-rc.5](https://github.com/rutther/vorntek/releases/tag/v0.2.0-rc.5).
-See the [rc.5 release notes](docs/releases/0.2.0-rc.5.md),
-[acceptance record](docs/releases/0.2.0-rc.5-acceptance.md) and
-[current verification status](docs/IMPLEMENTATION_STATUS.md) for the exact source,
-CI, download, upgrade, deployment and browser boundaries. The source version is recorded
-in [`VERSION`](VERSION) and returned by `/healthz/`; the
-[verification status](docs/IMPLEMENTATION_STATUS.md) separates local, CI and
-post-download evidence from any running deployment.
+[Release scope](docs/RELEASE_SCOPE.md) · [Optional plugins](deploy/plugins/README.md) · [Host resource monitoring](deploy/host-monitor/README.md)
 
 ## Included
 
