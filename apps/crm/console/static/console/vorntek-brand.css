@@ -1,1 +1,3 @@
 .auth-brand img{width:150px;height:auto;object-fit:contain}.auth-brand-copy strong{display:none}.nc-brand img{object-fit:contain}.brand-mark img{width:140px;height:auto;object-fit:contain}.brand-mark{width:auto!important}
+.auth-brand img[src$="/fuseq-icon.svg"] { width: 38px; height: 38px; flex: 0 0 38px; }
+.auth-brand img[src$="/fuseq-icon.svg"] + .auth-brand-copy strong { display: block; }

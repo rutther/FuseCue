@@ -33,7 +33,7 @@ def package_release(root: Path, ref: str, output: Path) -> dict:
         raise ValueError('Release output must be outside the source checkout.')
     # mkdir without exist_ok deliberately refuses even a partially filled output.
     output.mkdir(parents=True,exist_ok=False)
-    prefix=f'vorntek-{version}'
+    prefix=f'fuseq-{version}'
     archives={prefix+'.zip':git('archive','--format=zip','--prefix='+prefix+'/',commit),
               prefix+'.tar.gz':gzip.compress(git('archive','--format=tar','--prefix='+prefix+'/',commit),mtime=0)}
     # A source archive must not acquire ignored runtime/credential paths through

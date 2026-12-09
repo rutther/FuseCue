@@ -37,7 +37,7 @@ class SourcePackageTests(unittest.TestCase):
     def test_archives_match_exact_commit_and_do_not_include_ignored_secrets(self):
         (self.repo/'.secrets').mkdir();(self.repo/'.secrets'/'fixture').write_text('synthetic private')
         result=package_release.package_release(self.repo,'HEAD',self.root/'out')
-        prefix='vorntek-0.2.0-rc.1/'
+        prefix='fuseq-0.2.0-rc.1/'
         with zipfile.ZipFile(self.root/'out'/result['zip']) as archive:
             self.assertEqual(archive.read(prefix+'apps/website/index.html'),b'<h1>Synthetic</h1>')
             self.assertFalse(any('.secrets' in name or '/.git/' in name for name in archive.namelist()))

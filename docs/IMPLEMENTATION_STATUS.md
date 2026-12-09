@@ -1,5 +1,13 @@
 # Implementation status / 实现状态
 
+## FuseQ public candidate
+
+The approved solid-blue vector mark, FUSEQ wordmark and SVG tab icon are included.
+The example company is FUSEQ Automation, a fictional industrial controls integrator.
+An isolated local browser fixture loaded the four home routes, initialized the
+inquiry form, signed in and displayed a synthetic lead record. The original
+synthetic fixture did not contact external services.
+
 ## December 2026 demonstration build
 
 The demonstration includes site branding, an inquiry-routing diagram, operator-uploaded

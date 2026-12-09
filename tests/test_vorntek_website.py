@@ -141,7 +141,9 @@ class VorntekWebsiteTests(unittest.TestCase):
                 self.assertEqual(len(parser.ids), len(set(parser.ids)))
                 for old in ('Legacy Sample Co', 'legacy.example.invalid', 'bottles/hour'):
                     self.assertNotIn(old.lower(), source.lower())
-                self.assertIn('Vorntek', source)
+                self.assertIn('FUSEQ', source)
+                self.assertIn('fuseq-icon.svg', source)
+                self.assertIn('fuseq-logo.svg', source)
                 for ref in parser.refs:
                     parts = urlsplit(ref)
                     self.assertFalse(parts.netloc, ref)
@@ -161,14 +163,14 @@ class VorntekWebsiteTests(unittest.TestCase):
     def test_published_visuals_match_neutral_sources_and_preserve_logo(self):
         originals = ROOT/'docs/vorntekDemo/assets'
         expected = {name: hashlib.sha256((originals/name).read_bytes()).hexdigest() for name in
-            ('vorntekLogo.png','example-conversation.svg','example-process.svg','example-collaboration.svg')}
+            ('fuseq-icon.svg','fuseq-logo.svg','example-conversation.svg','example-process.svg','example-collaboration.svg')}
         for name,checksum in expected.items():
             self.assertEqual(hashlib.sha256((SITE/'assets/vorntek'/name).read_bytes()).hexdigest(),checksum)
         catalog=json.loads((ROOT/'docs/vorntekDemo/catalog.json').read_text(encoding='utf-8'))
         for row in catalog['productLines']:
             self.assertTrue((SITE/'assets/vorntek/models'/row['model']).is_file())
-        mark = ROOT/'apps/crm/console/static/console/vorntekLogo.png'
-        self.assertEqual(hashlib.sha256(mark.read_bytes()).hexdigest(), expected['vorntekLogo.png'])
+        mark = ROOT/'apps/crm/console/static/console/fuseq-icon.svg'
+        self.assertEqual(hashlib.sha256(mark.read_bytes()).hexdigest(), expected['fuseq-icon.svg'])
         self.assertFalse((mark.parent/'new-crown-mark.png').exists())
 
     def test_catalogue_entries_are_example_content_not_fixed_backend_enums(self):

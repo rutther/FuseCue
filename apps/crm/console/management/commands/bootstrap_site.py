@@ -22,11 +22,11 @@ class Command(BaseCommand):
             raise CommandError('NEWCROWN_SITE_URL must be an HTTP(S) origin without credentials.')
         # Keep the existing single-site lookup contract. Changing this requires a separate migration.
         site, created = Site.objects.get_or_create(code='siteos_demo', defaults={
-            'name': os.getenv('VORNTEK_SITE_NAME', os.getenv('NEWCROWN_SITE_NAME', 'Vorntek')), 'base_url': url, 'default_locale': 'en',
+            'name': os.getenv('VORNTEK_SITE_NAME', os.getenv('NEWCROWN_SITE_NAME', 'FUSEQ')), 'base_url': url, 'default_locale': 'en',
             'config_json': {
                 'articleDelivery': {
                     'baseRouteMode': 'shared',
-                    'brandLogoUrl': '/assets/vorntek/vorntekLogo.png',
+                    'brandLogoUrl': '/assets/vorntek/fuseq-logo.svg',
                 }
             },
         })

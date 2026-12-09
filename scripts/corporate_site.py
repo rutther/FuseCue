@@ -79,7 +79,7 @@ class ExampleWebsite:
             'path':'products/'+row['id']+'/index.html',
             'label':(re.sub(r'[\x00-\x1f]',' ',str(row.get('nameZh',row['name']))).strip() or row['id'])[:175]+' · 3D'}
             for row in self.products if row.get('model')]}
-        self.assets={'vorntekLogo.png',local_asset(catalog['visuals']['hero'])}
+        self.assets={'fuseq-icon.svg','fuseq-logo.svg',local_asset(catalog['visuals']['hero'])}
         self.assets.update({'fonts/manrope.woff2','fonts/OFL.txt'})
         for row in self.products:
             if 'dimensions' in row:
@@ -108,7 +108,7 @@ class ExampleWebsite:
     def frame(self,title,body,description=None,model=False):
         en,zh=pair(title);desc=description or [self.brand['description'],self.brand.get('descriptionZh',self.brand['description'])];de,dz=pair(desc)
         nav=self.nav()
-        return template('frame.html',title_en=esc(en+' · Vorntek'),title_zh=esc(zh+' · Vorntek'),description_en=esc(de),description_zh=esc(dz),
+        return template('frame.html',title_en=esc(en+' · '+self.brand['name']),title_zh=esc(zh+' · '+self.brand['name']),description_en=esc(de),description_zh=esc(dz),
                         og_image='/assets/vorntek/'+esc(self.catalog['visuals']['hero']),css_hash=self.hashes['css'],app_hash=self.hashes['app'],form_hash=self.hashes['form'],pixel_hash=self.hashes['pixel'],
                         extra_head=('<script type="module" src="/assets/3d/vendor/model-viewer/4.4.0/model-viewer.min.js"></script>' if model else ''),
                         skip=t(['Skip to content','跳到主要内容']),menu=t(['Menu','菜单']),navigation=nav,contact_action=t(['Discuss your project','沟通项目']),arrow=ARROW,body=body,
@@ -235,7 +235,7 @@ class ExampleWebsite:
             result['resources/guides/'+row['id']]=self.editorial_page(page,['Resources','技术资源'],False,related)
         contact='<section class="section contact-layout"><div>'+t(['Tell us about your production requirement.','说说你的生产需求。'],'h1')+t(['Share the component, operation, target flow and site constraints. We can then identify the questions that need an engineering review.','提供工件、作业内容、目标流量与现场限制，从中明确需要工程评审的问题。'],'p','lead')+'<ul>'+''.join(t(v,'li') for v in [['Component drawing or description','工件图纸或说明'],['Inspection or assembly task','检测或装配任务'],['Flow, interfaces and installation conditions','流量、接口与安装条件']])+'</ul>'+t(['Do not include confidential drawings in the message. Describe the requirement first.','请勿在留言中包含保密图纸，可先描述需求。'],'p','muted')+'</div>'+self.form()+'</section>'
         result['contact']=self.frame(['Discuss your project','沟通项目'],contact)
-        demo={'title':['About this demonstration','关于本演示站点'],'intro':['Vorntek is a fictional industrial company used to demonstrate this website and business system.','Vorntek 是用于展示网站与业务系统的虚构工业企业。'],'sections':[{'title':['Company and equipment content','企业与设备资料'],'body':['Product concepts, illustrations and dimensions are authored demonstration material. They are not commercial offers or validated equipment performance. No real customer endorsements are represented.','产品概念、图像与尺寸为编纂的演示资料，不构成商业报价或经验证的设备性能，未使用真实客户背书。']},{'title':['Using the inquiry form','使用询盘表单'],'body':['Requests may be stored in the independent CRM. Use fictional contact details. External delivery is disabled in this environment.','请求可能保存至独立CRM，请使用虚构联系资料。本环境的对外发送关闭。']}]}
+        demo={'title':['About this demonstration','关于本演示站点'],'intro':['FUSEQ Automation is a fictional industrial controls integrator used to demonstrate this website and business system.','FUSEQ Automation 是用于展示网站与业务系统的虚构工业自动控制系统集成商。'],'sections':[{'title':['Company and equipment content','企业与设备资料'],'body':['Product concepts, illustrations and dimensions are authored demonstration material. They are not commercial offers or validated equipment performance. No real customer endorsements are represented.','产品概念、图像与尺寸为编纂的演示资料，不构成商业报价或经验证的设备性能，未使用真实客户背书。']},{'title':['Using the inquiry form','使用询盘表单'],'body':['Requests may be stored in the independent CRM. Use fictional contact details. External delivery is disabled in this environment.','请求可能保存至独立CRM，请使用虚构联系资料。本环境的对外发送关闭。']}]}
         result['demo']=self.editorial_page(demo,['Demonstration website','演示站点'],False)
         privacy={'title':['Privacy notice','隐私说明'],'intro':['Understand what happens when you send a request or change measurement preferences.','了解提交请求或更改测量偏好时会发生什么。'],'sections':[{'title':['Inquiry information','询盘信息'],'body':['Submitted information is stored to organise the request and its follow-up. This demonstration requires fictional details; do not enter personal secrets or confidential project material.','提交内容会保存用于整理请求与后续处理。演示环境请使用虚构资料，不填写个人秘密或保密项目文件。']},{'title':['Optional measurement','可选测量'],'body':['Optional measurement requires an enabled server integration and the relevant browser consent. Your privacy choice alone does not activate an integration.','可选测量需要服务端已启用接入及适用浏览器同意，仅改变偏好不会启用接入。']}]}
         result['privacy']=self.editorial_page(privacy,['Privacy notice','隐私说明'],False)

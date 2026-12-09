@@ -1,12 +1,17 @@
-# B2B Website & Sales Workspace
+# FuseQ · B2B Website & Sales Workspace
 
-[简体中文](README.zh-CN.md) · [Live example site](https://vorntek.com/) · [Downloads](https://github.com/rutther/vorntek/releases) · [Installation](#isolated-quick-start)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/fuseq-logo-light.svg">
+  <img src="docs/brand/fuseq-logo.svg" alt="FUSEQ" width="258" height="59">
+</picture>
+
+[简体中文](README.zh-CN.md) · [Live example site](https://vorntek.com/) · [Downloads](https://github.com/rutther/FuseQ/releases/tag/v0.2.0-rc.8) · [Installation](#isolated-quick-start)
 
 An open-source, self-hosted company website and CRM for B2B sales teams. Publish a product catalogue, collect inquiries from its pages, and give the sales team one place to assign leads, track conversations and agree on the next step.
 
 [![An example company website with a product catalogue and an inquiry button](docs/screenshots/example-website.jpg)](https://vorntek.com/)
 
-*The example site uses the Vorntek brand. Your installation has its own company name, catalogue, forms and customer records.*
+*The example website presents FUSEQ Automation, a fictional company that integrates industrial control systems. Your installation has its own company name, catalogue, forms and customer records.*
 
 ## From an inquiry to a sale
 
@@ -24,7 +29,7 @@ An open-source, self-hosted company website and CRM for B2B sales teams. Publish
 
 ## Isolated quick start
 
-Download and extract a [source release](https://github.com/rutther/vorntek/releases). On a Linux host with Python 3, Docker Engine and Docker Compose, run these commands from the extracted directory:
+Download and extract a [source release](https://github.com/rutther/FuseQ/releases/tag/v0.2.0-rc.8). On a Linux host with Python 3, Docker Engine and Docker Compose, run these commands from the extracted directory:
 
 ```sh
 python3 scripts/build_vorntek_site.py
