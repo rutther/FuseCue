@@ -181,9 +181,9 @@ def send_smtp_test_notification(recipient: str) -> tuple[bool, str]:
     if not delivery.ready:
         return False, delivery.error or 'SMTP 配置不完整。'
     message = EmailMultiAlternatives(
-        subject='[SMTP 测试] Vorntek 新线索通知',
+        subject=f'[SMTP 测试] {settings.VORNTEK_BRAND_NAME} 新线索通知',
         body=(
-            '这是一封由 Vorntek 后台发送的 SMTP 配置测试邮件。\n\n'
+            f'这是一封由 {settings.VORNTEK_BRAND_NAME} 后台发送的 SMTP 配置测试邮件。\n\n'
             '如果你收到这封邮件，说明服务器连接、身份验证和发信地址配置已经通过。'
         ),
         from_email=delivery.from_email,

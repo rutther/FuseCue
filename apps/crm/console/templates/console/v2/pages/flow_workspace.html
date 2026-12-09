@@ -1,6 +1,6 @@
 {% extends 'console/v2/base.html' %}
 {% load static %}
-{% block title %}{% if plan_workspace %}获客方案{% else %}引导式闭环{% endif %} · {{ site.name|default:'Vorntek' }}{% endblock %}
+{% block title %}{% if plan_workspace %}获客方案{% else %}引导式闭环{% endif %} · {{ site.name|default:brand_name }}{% endblock %}
 {% block body_class %}nc-flow-workspace{% if not plan_workspace %} nc-guide-workspace{% endif %}{% endblock %}
 {% block breadcrumb %}<span>营销</span><i data-lucide="chevron-right" aria-hidden="true"></i><strong>{% if plan_workspace %}获客方案{% else %}引导式闭环{% endif %}</strong>{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'console/flow-workspace/app.css' %}?v=20261202-queue-impact">{% endblock %}
