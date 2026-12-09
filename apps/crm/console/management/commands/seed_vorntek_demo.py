@@ -50,7 +50,7 @@ class Command(BaseCommand):
                 raise CommandError('Customer database is not empty; refusing to duplicate or overwrite records.')
             if Site.objects.count() != 1:
                 raise CommandError('Expected exactly one initialized Vorntek site.')
-            site = Site.objects.select_for_update().filter(code='siteos_demo', name='Vorntek').first()
+            site = Site.objects.select_for_update().filter(code='siteos_demo', name__in=('FUSEQ', 'Vorntek')).first()
             if site is None:
                 raise CommandError('Expected initialized Vorntek site; bootstrap does not rename existing sites.')
             if MarketingIntegration.objects.filter(enabled=True).exists():

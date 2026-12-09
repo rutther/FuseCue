@@ -15,9 +15,9 @@
 
     const valueOr = (input, fallback) => (input?.value || '').trim() || fallback;
     const update = () => {
-        namePreview.textContent = valueOr(nameInput, 'Vorntek');
+        namePreview.textContent = valueOr(nameInput, workspace.dataset.defaultName);
         subtitlePreview.textContent = valueOr(subtitleInput, '获客与销售运营');
-        browserPreview.textContent = `系统品牌 - ${valueOr(browserTitleInput, 'Vorntek 后台')}`;
+        browserPreview.textContent = `系统品牌 - ${valueOr(browserTitleInput, workspace.dataset.defaultTitle)}`;
         const selected = logoSelect?.selectedOptions?.[0];
         logoPreview.src = selected?.dataset.logoUrl || workspace.dataset.defaultLogoUrl;
     };

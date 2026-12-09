@@ -104,7 +104,7 @@ from .audit import (
     privacy_request_snapshot,
     record_audit,
 )
-from .branding import ConsoleBrandingConflict, load_console_brand, save_console_brand
+from .branding import DEFAULT_CONSOLE_BRAND, ConsoleBrandingConflict, load_console_brand, save_console_brand
 from .branding_forms import ConsoleBrandingForm
 from .article_isolated_publish import activate_isolated_articles, isolated_store
 from .email_forms import SmtpSettingsForm
@@ -2102,9 +2102,12 @@ def system_branding(request):
             'hide_topbar_center': True,
             'branding_form': form,
             'branding_current': current_brand,
+            'branding_default_logo': DEFAULT_CONSOLE_BRAND['logo_url'],
+            'branding_default_name': settings.VORNTEK_BRAND_NAME,
+            'branding_default_title': f'{settings.VORNTEK_BRAND_NAME} 后台',
             'branding_logo_assets': logo_assets,
             'branding_asset_upload_url': reverse('console:asset_upload'),
-            'stylesheet_version': '20261019-branding-1',
+            'stylesheet_version': '20261209-fuseq',
         },
     )
 

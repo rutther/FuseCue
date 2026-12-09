@@ -15,7 +15,7 @@ CONSOLE_BRANDING_KEY = 'console_branding'
 DEFAULT_CONSOLE_BRAND = {
     'subtitle': '获客与销售运营',
     'logo_asset_id': None,
-    'logo_url': '/static/console/vorntekLogo.png',
+    'logo_url': '/static/console/fuseq-icon.svg',
     'home_url': '/admin/workbench/',
 }
 FIELD_LIMITS = {

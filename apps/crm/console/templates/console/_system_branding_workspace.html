@@ -1,4 +1,4 @@
-<section class="editor-shell system-branding-shell" data-branding-workspace data-default-logo-url="/static/console/vorntekLogo.png">
+<section class="editor-shell system-branding-shell" data-branding-workspace data-default-logo-url="{{ branding_default_logo }}" data-default-name="{{ branding_default_name }}" data-default-title="{{ branding_default_title }}">
     <form method="post" class="branding-layout" novalidate>
         {% csrf_token %}
         {{ branding_form.version }}
@@ -52,7 +52,7 @@
                     <label class="field field-block">
                         <span class="field-label">{{ branding_form.logo_asset.label }}</span>
                         <select name="logo_asset" id="id_logo_asset">
-                            <option value="" data-logo-url="/static/console/vorntekLogo.png"{% if not branding_form.logo_asset.value %} selected{% endif %}>使用系统默认标志</option>
+                            <option value="" data-logo-url="{{ branding_default_logo }}"{% if not branding_form.logo_asset.value %} selected{% endif %}>使用系统默认标志</option>
                             {% with selected_logo=branding_form.logo_asset.value|stringformat:"s" %}
                                 {% for asset in branding_logo_assets %}
                                     <option value="{{ asset.pk }}" data-logo-url="{{ asset.public_path }}"{% if asset.pk|stringformat:"s" == selected_logo %} selected{% endif %}>{{ asset.title|default:asset.original_name }}</option>
@@ -93,7 +93,7 @@
                     <div class="branding-preview-brand">
                         <img src="{{ branding_current.logo_url }}" alt="" data-branding-logo>
                         <span>
-                            <strong data-branding-name>{{ branding_form.name.value|default:'Vorntek' }}</strong>
+                            <strong data-branding-name>{{ branding_form.name.value|default:branding_default_name }}</strong>
                             <small data-branding-subtitle>{{ branding_form.subtitle.value|default:'获客与销售运营' }}</small>
                         </span>
                     </div>
@@ -106,7 +106,7 @@
                 </div>
                 <div class="branding-browser-preview">
                     <span class="branding-browser-dot"></span>
-                    <span data-branding-browser-title>系统品牌 - {{ branding_form.browser_title.value|default:'Vorntek 后台' }}</span>
+                    <span data-branding-browser-title>系统品牌 - {{ branding_form.browser_title.value|default:branding_default_title }}</span>
                 </div>
             </section>
 

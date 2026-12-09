@@ -1,12 +1,12 @@
 {
   "schemaVersion":3,"demoOnly":true,
   "brand":{
-    "name":"Vorntek","wordmark":"VORNTEK","companyName":"Vorntek Industrial Systems","companyNameZh":"Vorntek 工业系统",
+    "name":"FUSEQ","wordmark":"FUSEQ","companyName":"FUSEQ Automation","companyNameZh":"FUSEQ Automation",
     "contactPlaceholder":"inquiries@example.invalid","allowExternalDelivery":false,
-    "description":"Inspection equipment, modular assembly and line integration for industrial production.","descriptionZh":"面向工业生产的检测设备、模块化装配与产线集成。",
-    "tagline":"Bring every process into focus.","taglineZh":"让每一道工序，清晰可控。",
-    "intro":"From a single inspection station to a connected production cell. Vorntek brings equipment, interfaces and engineering support together around your process.","introZh":"从一台检测设备，到相互协同的生产单元。Vorntek 围绕你的工艺，将设备、接口与工程支持连接起来。",
-    "logoAsset":"assets/vorntekLogo.png"
+    "description":"Industrial control systems for machine vision, assembly cells and connected production lines.","descriptionZh":"面向机器视觉、装配工位与互联产线的工业自动控制系统。",
+    "tagline":"Control systems for connected production.","taglineZh":"连接设备，控制工序。",
+    "intro":"FUSEQ Automation integrates PLC control, machine vision and line monitoring. Define how each station receives signals, makes decisions and reports production events.","introZh":"FUSEQ Automation 提供 PLC 控制、机器视觉与产线监测集成，将信号输入、工序判断和生产事件记录接在同一条线上。",
+    "logoAsset":"assets/fuseq-logo.svg"
   },
   "visuals":{"hero":"industrial-hero.png","approach":"industrial-hero.png"},
   "families":[
