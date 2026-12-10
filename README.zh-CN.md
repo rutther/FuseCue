@@ -20,9 +20,17 @@
 | 邮件提醒 | 连接企业已有的发件邮箱，为新线索或跟进超时分别设置收件人、邮件主题和正文。可先试发，再开启自动提醒。 |
 | 客户会话 | 按需安装连接器，从主后台进入会话工作区。会话服务支持部署在另一台服务器。 |
 
-[![销售后台一条示例线索的详情，可查看来源、分配负责人和安排下一步](docs/screenshots/lead-record.png)](docs/screenshots/lead-record.png)
+### 销售工作台
 
-*销售看到的线索详情，图中使用演示数据。*
+[![销售线索队列和详情，关键信息已遮盖](docs/screenshots/lead-record.png)](docs/screenshots/lead-record.png)
+
+*图中使用演示线索，姓名、联系方式、账号和提交细节均已遮盖。*
+
+### 引导式闭环
+
+[![引导式闭环画布展示 Meta、落地页、询盘表单、CRM 和服务器回传的关系](docs/screenshots/guided-loop.png)](docs/screenshots/guided-loop.png)
+
+*演练画布展示从网站询盘到 CRM 线索，以及浏览器事件与服务器事件回传到 Meta 的路径。演练实例未连接真实数据集。*
 
 ## 隔离安装
 
