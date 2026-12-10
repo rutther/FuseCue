@@ -1,17 +1,14 @@
-# FuseQ · 企业官网与销售工作台
+# FuseCue · 企业官网与销售工作台
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/fuseq-logo-light.svg">
-  <img src="docs/brand/fuseq-logo.svg" alt="FUSEQ" width="258" height="59">
-</picture>
+<img src="docs/brand/fusecue-logo.png" alt="FuseCue 标志" width="360" height="116">
 
-[English](README.md) · [查看示例官网](https://vorntek.com/) · [下载源码](https://github.com/rutther/FuseQ/releases/tag/v0.2.0-rc.8) · [开始安装](#隔离安装)
+[English](README.md) · [查看示例官网](https://vorntek.com/) · [下载源码](https://github.com/rutther/FuseCue/releases/tag/v0.2.0-rc.8) · [开始安装](#隔离安装)
 
 一套供 B2B 企业自行部署的官网和客户管理系统。客户在产品页提交需求后，销售可以在同一个后台看到客户提交咨询的页面、分配跟进人，并把这次咨询继续跟进为商机。
 
 [![示例企业官网首页，包含产品目录和项目咨询入口](docs/screenshots/example-website.jpg)](https://vorntek.com/)
 
-*图中 FUSEQ Automation 是虚构的工业自动控制系统集成商。部署时可以使用自己的企业名称、产品目录和表单。*
+*图中展示的是一家虚构的工业自动控制系统集成商。部署时可以使用自己的企业名称、产品目录和表单。*
 
 ## 可以用它做什么
 
@@ -29,7 +26,7 @@
 
 ## 隔离安装
 
-从[发布页](https://github.com/rutther/FuseQ/releases/tag/v0.2.0-rc.8)下载源码并解压。准备一台装有 Python 3、Docker Engine 和 Docker Compose 的 Linux 主机，在解压后的目录执行以下命令。
+从[发布页](https://github.com/rutther/FuseCue/releases/tag/v0.2.0-rc.8)下载源码并解压。准备一台装有 Python 3、Docker Engine 和 Docker Compose 的 Linux 主机，在解压后的目录执行以下命令。
 
 ```sh
 python3 scripts/build_vorntek_site.py
