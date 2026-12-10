@@ -1,17 +1,14 @@
-# FuseQ · B2B Website & Sales Workspace
+# FuseCue · B2B Website & Sales Workspace
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/brand/fuseq-logo-light.svg">
-  <img src="docs/brand/fuseq-logo.svg" alt="FUSEQ" width="258" height="59">
-</picture>
+<img src="docs/brand/fusecue-logo.png" alt="FuseCue logo" width="360" height="116">
 
-[简体中文](README.zh-CN.md) · [Live example site](https://vorntek.com/) · [Downloads](https://github.com/rutther/FuseQ/releases/tag/v0.2.0-rc.8) · [Installation](#isolated-quick-start)
+[简体中文](README.zh-CN.md) · [Live example site](https://vorntek.com/) · [Downloads](https://github.com/rutther/FuseCue/releases/tag/v0.2.0-rc.8) · [Installation](#isolated-quick-start)
 
 An open-source, self-hosted company website and CRM for B2B sales teams. Publish a product catalogue, collect inquiries from its pages, and give the sales team one place to assign leads, track conversations and agree on the next step.
 
 [![An example company website with a product catalogue and an inquiry button](docs/screenshots/example-website.jpg)](https://vorntek.com/)
 
-*The example website presents FUSEQ Automation, a fictional company that integrates industrial control systems. Your installation has its own company name, catalogue, forms and customer records.*
+*The example website shows a fictional industrial controls integrator. Your installation has its own company name, catalogue, forms and customer records.*
 
 ## From an inquiry to a sale
 
@@ -29,7 +26,7 @@ An open-source, self-hosted company website and CRM for B2B sales teams. Publish
 
 ## Isolated quick start
 
-Download and extract a [source release](https://github.com/rutther/FuseQ/releases/tag/v0.2.0-rc.8). On a Linux host with Python 3, Docker Engine and Docker Compose, run these commands from the extracted directory:
+Download and extract a [source release](https://github.com/rutther/FuseCue/releases/tag/v0.2.0-rc.8). On a Linux host with Python 3, Docker Engine and Docker Compose, run these commands from the extracted directory:
 
 ```sh
 python3 scripts/build_vorntek_site.py

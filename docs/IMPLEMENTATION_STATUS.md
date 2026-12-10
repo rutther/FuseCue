@@ -1,6 +1,12 @@
 # Implementation status / 实现状态
 
-## FuseQ public candidate
+## FuseCue GitHub branding
+
+The English and Chinese repository homepages use the FuseCue name and the
+approved blue symbol with the condensed FUSECUE wordmark. The hosted demo and
+the published 0.2.0-rc.8 archives use the branding described below.
+
+## FuseQ 0.2.0-rc.8 branding
 
 The approved solid-blue vector mark, FUSEQ wordmark and SVG tab icon are included.
 The example company is FUSEQ Automation, a fictional industrial controls integrator.
