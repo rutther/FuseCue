@@ -20,9 +20,17 @@ An open-source, self-hosted company website and CRM for B2B sales teams. Publish
 | Email notifications | Connect your SMTP mailbox. Choose which inquiries trigger email, the recipients, subject and message. Test delivery before enabling automatic notifications. |
 | Conversations | Install the optional connector to use a separately hosted conversation service from the sales workspace. |
 
-[![A sample lead showing its owner, source, follow-up status and next action](docs/screenshots/lead-record.png)](docs/screenshots/lead-record.png)
+### Sales workspace
 
-*Lead detail in the sales workspace, shown with synthetic data.*
+[![Lead queue and details with identifying fields masked](docs/screenshots/lead-record.png)](docs/screenshots/lead-record.png)
+
+*Demo leads with names, contact details, account names, and submission details masked.*
+
+### Guided acquisition loop
+
+[![Guided acquisition loop connecting Meta, a landing page, an inquiry form, CRM, and server events](docs/screenshots/guided-loop.png)](docs/screenshots/guided-loop.png)
+
+*The demo canvas shows how a website inquiry becomes a CRM lead and how browser and server events connect back to Meta. No live dataset is connected.*
 
 ## Isolated quick start
 
