@@ -18,6 +18,7 @@ from console.models import AuditLog, ContentAccessGrant
 from leads.models import (
     Activity,
     Company,
+    ConsentRecord,
     Contact,
     LeadConversion,
     LeadEventOutbox,
@@ -52,6 +53,7 @@ class WhatsAppWorkspaceV2Tests(TestCase):
         SalesTeam,
         SalesTeamMember,
         LeadSubmission,
+        ConsentRecord,
         LeadInboundEvent,
         LeadEventOutbox,
         Activity,
@@ -197,6 +199,52 @@ class WhatsAppWorkspaceV2Tests(TestCase):
             components_json=[],
         )
         self.client.force_login(self.sales)
+
+    def _preference(self, preference):
+        from leads.inbound import process_whatsapp_contact_preference_receipt
+
+        process_whatsapp_contact_preference_receipt(LeadInboundEvent(
+            integration=self.integration,
+            payload_json={'wa_id': self.conversation.external_contact_id,
+                          'preference': preference, 'event_fingerprint': 'a' * 64},
+        ))
+        self.conversation.refresh_from_db()
+        self.lead.refresh_from_db()
+
+    def test_provider_preference_preserves_other_blocks(self):
+        original = timezone.now() - timedelta(days=1)
+        for reason in ('privacy_request', 'retention_policy', 'customer_keyword', ''):
+            with self.subTest(reason=reason):
+                WhatsAppConversation.objects.filter(pk=self.conversation.pk).update(
+                    status='blocked', opted_out_at=original, opt_out_reason=reason)
+                self._preference('stop')
+                self._preference('resume')
+                self.assertEqual(self.conversation.status, 'blocked')
+                self.assertEqual(self.conversation.opted_out_at, original)
+                self.assertEqual(self.conversation.opt_out_reason, reason)
+                self.assertFalse(self.lead.consent_json['marketing'])
+        self.assertFalse(ConsentRecord.objects.filter(submission=self.lead, decision='granted').exists())
+
+    def test_provider_resume_only_lifts_its_own_block(self):
+        self._preference('stop')
+        self.assertEqual(self.conversation.status, 'blocked')
+        self._preference('resume')
+        self.assertEqual(self.conversation.status, 'open')
+        self.assertTrue(self.lead.consent_json['marketing'])
+
+    def test_restricted_submission_blocks_resume_and_sending(self):
+        from leads.whatsapp_cloud import WhatsAppPolicyError, _assert_conversation_contactable
+
+        self._preference('stop')
+        self.lead.config_json = {'privacy_restricted': True}
+        self.lead.save(update_fields=['config_json'])
+        self._preference('resume')
+        self.assertEqual(self.conversation.status, 'blocked')
+        self.assertFalse(self.lead.consent_json['marketing'])
+        self.conversation.status = 'open'
+        self.conversation.opted_out_at = None
+        with self.assertRaises(WhatsAppPolicyError):
+            _assert_conversation_contactable(self.conversation)
 
     def test_workspace_renders_normalized_timeline_and_explicit_mock_state(self):
         response = self.client.get(

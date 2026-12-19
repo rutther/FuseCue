@@ -888,7 +888,9 @@ def _persist_normalized_whatsapp_message(
             conversation.service_window_expires_at = conversation.last_inbound_at + WHATSAPP_CUSTOMER_SERVICE_WINDOW
             update_fields.extend(['unread_count', 'last_inbound_at', 'service_window_expires_at'])
             opted_out = message_type == 'text' and message_text.strip().upper() in WHATSAPP_OPT_OUT_KEYWORDS
-            if opted_out and conversation.opted_out_at is None:
+            if opted_out and (
+                conversation.opted_out_at is None or conversation.opt_out_reason == 'ycloud_preference'
+            ):
                 conversation.status = 'blocked'
                 conversation.opted_out_at = occurred_at
                 conversation.opt_out_reason = 'customer_keyword'
@@ -1120,9 +1122,14 @@ def process_whatsapp_contact_preference_receipt(receipt: LeadInboundEvent) -> Le
     now = timezone.now()
     submission = conversation.submission
     if preference == 'stop':
-        conversation.status = 'blocked'
-        conversation.opted_out_at = now
-        conversation.opt_out_reason = 'ycloud_preference'
+        # A provider may only release a block it created. Even a pre-existing
+        # block without a reason must remain independent of provider events.
+        if (conversation.status == 'open' and conversation.opted_out_at is None
+                and not conversation.opt_out_reason):
+            conversation.opt_out_reason = 'ycloud_preference'
+        if conversation.status != 'closed':
+            conversation.status = 'blocked'
+        conversation.opted_out_at = conversation.opted_out_at or now
         decision, marketing = 'withdrawn', False
         WhatsAppMessage.objects.filter(
             conversation=conversation, direction='outbound', status__in=['queued', 'failed'],
@@ -1132,7 +1139,8 @@ def process_whatsapp_contact_preference_receipt(receipt: LeadInboundEvent) -> Le
             next_attempt_at=None, failed_at=now, updated_at=now,
         )
     else:
-        if conversation.opt_out_reason != 'ycloud_preference':
+        if (conversation.status != 'blocked' or conversation.opt_out_reason != 'ycloud_preference'
+                or (submission and (submission.config_json or {}).get('privacy_restricted'))):
             return submission
         conversation.status = 'open'
         conversation.opted_out_at = None
