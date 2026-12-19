@@ -2,7 +2,7 @@
 
 <img src="docs/brand/fusecue-logo.png" alt="FuseCue 标志" width="360" height="116">
 
-[English](README.md) · [查看示例官网](https://vorntek.com/) · [下载源码](https://github.com/rutther/FuseCue/releases/tag/v0.2.0-rc.8) · [开始安装](#隔离安装)
+[English](README.md) · [查看示例官网](https://vorntek.com/) · [下载源码](https://github.com/rutther/FuseCue/releases/tag/v0.2.0-rc.9) · [开始安装](#隔离安装)
 
 一套供 B2B 企业自行部署的官网和客户管理系统。客户在产品页提交需求后，销售可以在同一个后台看到客户提交咨询的页面、分配跟进人，并把这次咨询继续跟进为商机。
 
@@ -26,15 +26,17 @@
 
 *图中使用演示线索，姓名、联系方式、账号和提交细节均已遮盖。*
 
-### 引导式闭环
+### 引导式闭环关系图
 
-[![引导式闭环画布展示 Meta、落地页、询盘表单、CRM 和服务器回传的关系](docs/screenshots/guided-loop.png)](docs/screenshots/guided-loop.png)
+[![两条演练闭环共用一张表单，分别关联落地页、销售线索和回传目标](docs/screenshots/guided-loop.png)](docs/screenshots/guided-loop.png)
 
-*演练画布展示从网站询盘到 CRM 线索，以及浏览器事件与服务器事件回传到 Meta 的路径。演练实例未连接真实数据集。*
+*进入「营销 → 引导式闭环 → 关系图」，沿连线就能看到客户从哪个页面提交询盘、使用哪张表单，以及对应的回传目标。图中两个方案共用一张表单，均为演练草稿，未向 Meta 发送事件。*
+
+[打开演示站关系图](https://vorntek.com/admin/marketing/guided-loop/#/loops?view=relations)（需要后台账号）。
 
 ## 隔离安装
 
-从[发布页](https://github.com/rutther/FuseCue/releases/tag/v0.2.0-rc.8)下载源码并解压。准备一台装有 Python 3、Docker Engine 和 Docker Compose 的 Linux 主机，在解压后的目录执行以下命令。
+从[发布页](https://github.com/rutther/FuseCue/releases/tag/v0.2.0-rc.9)下载源码并解压。准备一台装有 Python 3、Docker Engine 和 Docker Compose 的 Linux 主机，在解压后的目录执行以下命令。
 
 ```sh
 python3 scripts/build_vorntek_site.py

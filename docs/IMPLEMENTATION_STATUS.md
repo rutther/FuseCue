@@ -1,30 +1,32 @@
 # Implementation status / 实现状态
 
-## FuseCue GitHub branding
+## FuseCue 0.2.0-rc.9
 
-The English and Chinese repository homepages use the FuseCue name and the
-approved blue symbol with the condensed FUSECUE wordmark. The hosted demo and
-the published 0.2.0-rc.8 archives use the branding described below.
+The hosted example uses the same application sources as this release. Website
+content and customer records are synthetic. A new PostgreSQL installation applied
+48 migrations and verified the mapping for 75 unmanaged models. The optional
+conversation connector was installed and enabled on the demo site.
 
-## FuseQ 0.2.0-rc.8 branding
+Browser checks covered switching between the list and relationship graph, filtering
+two draft loops, toggling lead density and selection, opening the email and plugin
+screens, and loading contact forms in English, French and Arabic. The hosted graph
+uses demonstration bindings. A clean installation starts without customer data or
+connected destinations. The screenshots show a signed-in staff view with identifying
+fields masked. No live advertising, SMTP or WhatsApp delivery was tested.
 
-The approved solid-blue vector mark, FUSECUE wordmark and SVG tab icon are included.
-The example company is FUSECUE Automation, a fictional industrial controls integrator.
-An isolated local browser fixture loaded the four home routes, initialized the
-inquiry form, signed in and displayed a synthetic lead record. The original
-synthetic fixture did not contact external services.
+The deployed guided-loop bundle and the local production build had the same
+SHA-256 digest. To repeat that check after building, compare the files below.
 
-## December 2026 demonstration build
+```sh
+sha256sum apps/crm/console/static/console/flow-workspace/app.js
+curl -fsS --compressed "$SITE_URL/static/console/flow-workspace/app.js" | sha256sum
+```
 
-The demonstration includes site branding, an inquiry-routing diagram, operator-uploaded
-customer reference review and isolated article previews. The public site contains
-38 corporate pages and 27 snapshot pages across English, French and Arabic.
+Set `SITE_URL` to your HTTPS site origin. Check for exactly one active release
+and verify the graph after signing in. A digest match alone cannot validate routes
+or access permissions.
 
-The Django run completed 1,721 tests with 153 skips. The distribution suite passed
-118 tests and the three website interaction suites passed 17 tests. A signed standalone
-conversation release was installed on two Linux hosts through the installation panel.
-Its application runs with an unprivileged service identity. The demo uses synthetic
-business records and keeps external mail, ad delivery and WhatsApp sends disabled.
+## Previous releases
 
 ## 0.2.0-rc.8 candidate
 
@@ -45,8 +47,7 @@ the form on the selected page. Configuration changes do not replay past events.
 
 The synthetic runtime regression adds a submission page, rejects a page
 without the selected form and rejects a stale edit. Local PostgreSQL 17 testing
-covered a clean install, restore, web submission and lead conversion. This
-candidate has not been published to a remote release.
+covered a clean install, restore, web submission and lead conversion.
 
 ## v0.2.0-rc.5 release candidate — 2026-10-20
 
@@ -59,7 +60,7 @@ Scope: [RELEASE_SCOPE.md](RELEASE_SCOPE.md). Install via the bilingual root READ
 Industrial content: [INDUSTRIAL_EXAMPLE.md](INDUSTRIAL_EXAMPLE.md). The source
 version is `VERSION` and is reported by `/healthz/`.
 
-## Accepted source, release and deployment evidence
+## Archived 0.2.0-rc.5 acceptance evidence
 
 - Pull request [#7](https://github.com/rutther/vorntek/pull/7) was squash-merged as
   `b5a17a50ab88313c13f32112261f9c9d38e5c6a1`. Pull-request, main and immutable-tag
@@ -83,7 +84,7 @@ version is `VERSION` and is reported by `/healthz/`.
 - The complete identities, asset hashes, test counts, production observations and
   non-claims are in the [rc.5 acceptance record](releases/0.2.0-rc.5-acceptance.md).
 
-## Candidate identities and boundaries
+## Archived 0.2.0-rc.5 identities and boundaries
 
 - Product commit and immutable tag target:
   `b5a17a50ab88313c13f32112261f9c9d38e5c6a1`.

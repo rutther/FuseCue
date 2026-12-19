@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.2.0-rc.9] — FuseCue website and sales workspace
+
+- Show the queue impact of resuming a marketing plan before confirmation.
+- Handle competing task updates, restricted attachments, customer ownership
+  and WhatsApp contact preferences more consistently.
+- Keep selection, sorting and density controls readable in the lead queue.
+- Align the website, admin and project branding. Replace the guided-loop
+  screenshot with a live example of two branches sharing a form.
+
 ## [0.2.0-rc.8] — optional conversation services and host operations
 
 - Manage signed host plugins per deployment and enable them per site. Run the
