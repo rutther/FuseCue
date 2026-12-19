@@ -1,4 +1,4 @@
-Django==5.2.18
+Django==5.2.20
 gunicorn==23.0.0
 psycopg==3.3.3
 psycopg-binary==3.3.3

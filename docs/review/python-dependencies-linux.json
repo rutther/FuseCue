@@ -1,6 +1,6 @@
 {
   "scope": "Installed locked distributions in the verified Linux CRM image.",
-  "requirements_lock_sha256": "8e87d9756b477d4517c3c974a747f7fa35e1523c7eee23a9ac0b03ea16f16d52",
+  "requirements_lock_sha256": "12558099d8c7ed20957e56806955611c81bbae62414f780d748ce5d69d6e7682",
   "packages": [
     {
       "name": "asgiref",
@@ -110,7 +110,7 @@
     },
     {
       "name": "Django",
-      "version": "5.2.18",
+      "version": "5.2.20",
       "license_metadata": "BSD-3-Clause",
       "declared_license_files": [
         "LICENSE",
@@ -120,7 +120,7 @@
       "license_file_evidence": [
         {
           "path_in_dist_info": "licenses/AUTHORS",
-          "sha256": "cd00119a418a78ef201aae1fbda4747658568a264bb145ebc1deb41521212629"
+          "sha256": "32769bcf330ea05f48578d28e005ee69b8d2ddb1bf76457fd579726d6f5d4546"
         },
         {
           "path_in_dist_info": "licenses/LICENSE",
