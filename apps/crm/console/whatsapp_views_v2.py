@@ -38,7 +38,7 @@ from .access import (
 )
 from .audit import record_audit
 from .capabilities import SalesCapability, can_sales, require_sales
-from .navigation import build_navigation
+from .navigation import build_navigation, conversations_entry_url
 from .payloads import PUBLIC_PREVIEW_BASE_URL, default_site_locale
 from .whatsapp_workspace_v2 import build_whatsapp_workspace_v2
 
@@ -98,9 +98,11 @@ def _page_context(request, *, conversation_id: int | None = None) -> dict:
     )
     if workspace['selected_missing']:
         raise Http404('当前数据范围中没有这条 WhatsApp 会话。')
+    navigation = build_navigation('whatsapp', request.user, plugin_site_id=site.pk)
     return {
         'workspace': workspace,
-        'nav_items': build_navigation('whatsapp', request.user),
+        'nav_items': navigation,
+        'new_conversations_url': conversations_entry_url(navigation),
         'console_role_label': primary_role_label(request.user),
         'preview_site_url': f'{PUBLIC_PREVIEW_BASE_URL}/?lang={locale.locale_code}',
         'create_actions': [],
@@ -166,7 +168,7 @@ def _store_private_upload(upload) -> tuple[str, str, str, str]:
 def whatsapp_workspace_v2(request):
     context = _page_context(request)
     rows = context['workspace']['rows']
-    if rows:
+    if rows and request.GET.get('list') != '1':
         return redirect(rows[0]['detail_url'])
     return render(request, 'console/v2/pages/whatsapp.html', context)
 

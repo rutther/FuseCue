@@ -4,7 +4,7 @@ import hashlib
 import json
 import re
 from dataclasses import dataclass
-from datetime import timedelta
+from datetime import timedelta, timezone as datetime_timezone
 from typing import Any, Callable
 
 from django.core.exceptions import ValidationError
@@ -20,7 +20,17 @@ from .crm_services import (
     synchronize_submission_next_follow_up,
     _set_stage_audit_context,
 )
-from .models import Activity, Company, CrmMutationReceipt, LeadSubmission, Opportunity, SalesTeamMember, Task
+from .models import (
+    Activity,
+    Company,
+    Contact,
+    CrmMutationReceipt,
+    LeadConversion,
+    LeadSubmission,
+    Opportunity,
+    SalesTeamMember,
+    Task,
+)
 
 
 TASK_TYPES = frozenset({'follow_up', 'call', 'email', 'whatsapp', 'meeting', 'quote', 'review', 'other'})
@@ -210,6 +220,89 @@ def _audit_recorder(value):
     return record_audit
 
 
+def _lock_task_creation_targets(
+    *,
+    site,
+    submission=None,
+    company=None,
+    contact=None,
+    opportunity=None,
+    locked_target_authorizer=None,
+):
+    """Refetch task targets under the same ownership locks as customer handoff.
+
+    Customer assignment locks Company before its related records.  Task
+    creation follows that order and reauthorizes the current rows while those
+    locks are held, so a request authorized before a completed handoff cannot
+    append work owned by the former salesperson.
+    """
+
+    supplied = {
+        'submission': submission,
+        'company': company,
+        'contact': contact,
+        'opportunity': opportunity,
+    }
+    company_ids = {
+        int(value)
+        for value in (
+            getattr(company, 'pk', None),
+            getattr(contact, 'company_id', None),
+            getattr(opportunity, 'company_id', None),
+        )
+        if value is not None
+    }
+    conversion = None
+    if submission is not None:
+        conversion = (
+            LeadConversion.objects.filter(submission_id=submission.pk)
+            .order_by('pk')
+            .first()
+        )
+        if conversion is not None and conversion.company_id is not None:
+            company_ids.add(conversion.company_id)
+
+    locked_companies = {
+        row.pk: row
+        for row in Company.objects.select_for_update(of=('self',))
+        .filter(site=site, pk__in=sorted(company_ids))
+        .order_by('pk')
+    }
+    if company is not None:
+        supplied['company'] = locked_companies.get(company.pk)
+        if supplied['company'] is None:
+            raise TaskWorkflowError('关联企业已不存在或不属于当前站点。', code='target_changed')
+
+    if contact is not None:
+        supplied['contact'] = (
+            Contact.objects.select_for_update(of=('self',))
+            .select_related('team', 'company')
+            .get(pk=contact.pk, site=site)
+        )
+    if opportunity is not None:
+        supplied['opportunity'] = (
+            Opportunity.objects.select_for_update(of=('self',))
+            .select_related('team', 'company')
+            .get(pk=opportunity.pk, site=site)
+        )
+    if conversion is not None:
+        LeadConversion.objects.select_for_update(of=('self',)).get(pk=conversion.pk)
+    if submission is not None:
+        supplied['submission'] = (
+            LeadSubmission.objects.select_for_update(of=('self',))
+            .select_related('team')
+            .get(pk=submission.pk, site=site)
+        )
+        if supplied['submission'].trashed_at is not None:
+            raise TaskWorkflowError('线索已移入回收站，请先恢复后再操作。', code='lead_trashed')
+
+    if locked_target_authorizer is not None:
+        for target in supplied.values():
+            if target is not None:
+                locked_target_authorizer(target)
+    return supplied
+
+
 def _outcome_hash(value: str) -> str:
     return hashlib.sha256(value.encode('utf-8')).hexdigest()
 
@@ -337,6 +430,7 @@ def create_task_workflow(
     description: str = '',
     task_type: str = 'follow_up',
     priority: str = 'normal',
+    locked_target_authorizer=None,
     request=None,
     audit_recorder: Callable[..., Any] | None = None,
 ) -> TaskMutationResult:
@@ -347,10 +441,18 @@ def create_task_workflow(
         priority=priority,
         due_at=due_at,
     )
-    if submission is not None:
-        submission = LeadSubmission.objects.select_for_update(of=('self',)).get(pk=submission.pk, site=site)
-        if submission.trashed_at is not None:
-            raise TaskWorkflowError('线索已移入回收站，请先恢复后再操作。', code='lead_trashed')
+    targets = _lock_task_creation_targets(
+        site=site,
+        submission=submission,
+        company=company,
+        contact=contact,
+        opportunity=opportunity,
+        locked_target_authorizer=locked_target_authorizer,
+    )
+    submission = targets['submission']
+    company = targets['company']
+    contact = targets['contact']
+    opportunity = targets['opportunity']
     scope = validate_crm_relationship_targets(
         site=site,
         submission=submission,
@@ -363,7 +465,6 @@ def create_task_workflow(
         None,
     )
     _validate_owner(owner_user=owner_user, site=site, team=team)
-    targets = {'submission': submission, 'company': company, 'contact': contact, 'opportunity': opportunity}
     receipt, replayed = _receipt(
         site=site,
         actor=actor,
@@ -454,6 +555,36 @@ def _authorize_locked(task: Task, authorizer):
 def _require_version(task: Task, expected_updated_at):
     if expected_updated_at is None or task.updated_at != expected_updated_at:
         raise TaskOptimisticLockError(task.updated_at)
+
+
+def _close_request_fingerprint(*, task, actor, target_status, outcome, expected_updated_at, next_task):
+    """Identify the original request, including its pre-mutation version.
+
+    Stored in the existing append-only activity within the closing transaction;
+    terminal status alone is never evidence that a later request was accepted.
+    """
+    def instant(value):
+        return value.astimezone(datetime_timezone.utc).isoformat() if value is not None else None
+
+    follow_up = None
+    if next_task:
+        title, description = _validate_task_fields(
+            title=next_task.get('title'), description=next_task.get('description', ''),
+            task_type=next_task.get('task_type', 'follow_up'),
+            priority=next_task.get('priority', 'normal'), due_at=next_task.get('due_at'),
+        )
+        follow_up = {
+            'title': title, 'description': description,
+            'task_type': next_task.get('task_type', 'follow_up'),
+            'priority': next_task.get('priority', 'normal'),
+            'due_at': instant(next_task['due_at']),
+            'owner_user_id': (next_task.get('owner_user') or task.owner_user).pk,
+        }
+    return _hash_payload({
+        'contract': 1, 'task_id': task.pk, 'actor_id': actor.pk,
+        'version': instant(expected_updated_at), 'target_status': target_status,
+        'outcome': outcome, 'next_task': follow_up,
+    })
 
 
 @transaction.atomic
@@ -626,10 +757,24 @@ def close_task_workflow(
     )
     task = _locked_task(task_id)
     _authorize_locked(task, locked_task_authorizer)
-    if task.status == target_status:
-        return TaskMutationResult(task=task, changed=False)
+    fingerprint = _close_request_fingerprint(
+        task=task, actor=actor, target_status=target_status, outcome=resolved_outcome,
+        expected_updated_at=expected_updated_at, next_task=next_task,
+    )
     if task.status in TERMINAL_TASK_STATUSES:
-        raise TaskWorkflowError('任务已经处于另一终态，不能改写历史结果。', code='task_terminal_conflict')
+        original = Activity.objects.filter(
+            site=task.site, actor_user=actor, activity_type='task',
+            metadata_json__task_id=task.pk, metadata_json__event=target_status,
+            metadata_json__close_request_sha256=fingerprint,
+        ).first() if task.status == target_status and expected_updated_at is not None else None
+        if original is not None:
+            original_next_id = original.metadata_json.get('next_task_id')
+            original_next = Task.objects.filter(site=task.site, pk=original_next_id).first()
+            return TaskMutationResult(task=task, changed=False, replayed=True, next_task=original_next)
+        raise TaskWorkflowError(
+            '任务已经结束，本次内容与原请求不同或版本已过期，尚未保存。请保留输入并核对原记录；不能改写终态历史。',
+            code='task_terminal_conflict',
+        )
     _require_version(task, expected_updated_at)
     if target_status == 'canceled' and next_task:
         raise TaskWorkflowError('取消任务时不能同时创建下一任务。', code='next_task_not_allowed')
@@ -686,6 +831,7 @@ def close_task_workflow(
             'task_id': task.id,
             'event': target_status,
             'next_task_id': getattr(created_next_task, 'id', None),
+            'close_request_sha256': fingerprint,
         },
         **_task_targets(task),
     )
@@ -701,6 +847,7 @@ def close_task_workflow(
             'activity_id': activity.id,
             'outcome_sha256': _outcome_hash(resolved_outcome),
             'next_task_id': getattr(created_next_task, 'id', None),
+            'close_request_sha256': fingerprint,
         },
     )
     return TaskMutationResult(task=task, changed=True, next_task=created_next_task)

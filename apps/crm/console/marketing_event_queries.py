@@ -22,11 +22,23 @@ from .marketing_queries import (
 )
 
 
-from .error_redaction import redact_event_error
-
 DEFAULT_PAGE_SIZE = 25
 PAGE_SIZE_OPTIONS = (25, 50, 100)
 DEFAULT_STALE_MINUTES = 15
+
+_SENSITIVE_ASSIGNMENT_RE = re.compile(
+    r'''(?i)(?<![\w])(["']?(?:authorization|access[_ -]?token|refresh[_ -]?token|'''
+    r'''app[_ -]?secret|client[_ -]?secret|api[_ -]?key|token|secret|password|cookie)["']?)'''
+    r'''(?![\w])(\s*[:=]\s*)("[^"]*"|'[^']*'|[^,;}\s]+)'''
+)
+_BEARER_RE = re.compile(r'(?i)\bbearer\s+[A-Za-z0-9._~+/=-]+')
+_SENSITIVE_FIELD_RE = re.compile(
+    r'''(?i)(["']?(?:email|phone|full_name|first_name|last_name|client_ip|payload|user_data)["']?'''
+    r'''\s*[:=]\s*)("[^"]*"|'[^']*'|[^,;}\s]+)'''
+)
+_EMAIL_RE = re.compile(r'(?i)\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b')
+_PHONE_RE = re.compile(r'(?<![\w#])(?:\+?\d[\d\s().-]{7,}\d)(?!\w)')
+_WHITESPACE_RE = re.compile(r'\s+')
 
 OUTBOUND_STATUS = {
     'pending': ('等待发送', 'secondary'),
@@ -58,6 +70,18 @@ def marketing_event_stale_minutes() -> int:
     return max(int(getattr(settings, 'SITEOS_MARKETING_EVENT_STALE_MINUTES', DEFAULT_STALE_MINUTES)), 1)
 
 
+def redact_event_error(value, *, limit: int = 180) -> str:
+    """Return an operations-safe error summary, never a credential dump."""
+
+    text = _WHITESPACE_RE.sub(' ', str(value or '')).strip()
+    if not text:
+        return '系统没有留下可读错误，请查看接入状态或人工核对。'
+    text = _BEARER_RE.sub('Bearer [已隐藏]', text)
+    text = _SENSITIVE_ASSIGNMENT_RE.sub(lambda match: f'{match.group(1)}{match.group(2)}[已隐藏]', text)
+    text = _SENSITIVE_FIELD_RE.sub(lambda match: f'{match.group(1)}[字段已隐藏]', text)
+    text = _EMAIL_RE.sub('[邮箱已隐藏]', text)
+    text = _PHONE_RE.sub('[电话已隐藏]', text)
+    return text if len(text) <= limit else f'{text[: max(limit - 1, 1)].rstrip()}…'
 
 
 def _bounded_query(params) -> str:
@@ -115,7 +139,8 @@ def canonical_marketing_event_query(params) -> str:
 
 
 def _outbound_attention_q(*, stale_before) -> Q:
-    return Q(status__in={'failed', 'partial', 'unknown'}) | Q(
+    from leads.measurement_routing import ROUTE_REVIEW_MESSAGE
+    return Q(status__in={'failed', 'partial', 'unknown'}) | Q(status='pending',last_error=ROUTE_REVIEW_MESSAGE) | Q(
         status__in={'pending', 'sending', 'processing'},
         updated_at__lte=stale_before,
     )
@@ -132,7 +157,9 @@ def _inbound_attention_q(*, stale_before, claim_stale_before) -> Q:
 def _outbound_waiting_q(*, stale_before) -> Q:
     # A missing platform match/processing timestamp is unknown evidence, not a
     # job waiting to be sent. Validation-only and accepted jobs are terminal here.
-    return Q(status__in={'pending', 'sending', 'processing'}, updated_at__gt=stale_before)
+    from leads.measurement_routing import ROUTE_REVIEW_MESSAGE
+    return Q(status__in={'pending', 'sending', 'processing'}, updated_at__gt=stale_before) & ~Q(
+        status='pending',last_error=ROUTE_REVIEW_MESSAGE)
 
 
 def _inbound_waiting_q(*, stale_before, claim_stale_before) -> Q:
@@ -251,13 +278,20 @@ def _is_demo_inbound(item: LeadInboundEvent) -> bool:
 
 
 def _outbound_row(item: LeadEventOutbox, *, now) -> dict:
+    from leads.measurement_routing import ROUTE_PAUSED_MESSAGE, ROUTE_REVIEW_MESSAGE
     retryable, retry_reason = outbox_retry_contract(item, now=now)
     status_label, status_tone = OUTBOUND_STATUS.get(
         item.status,
         (item.status or '未知状态', 'secondary'),
     )
     action = None
-    if retryable:
+    if item.status == 'pending' and item.last_error in (ROUTE_PAUSED_MESSAGE, ROUTE_REVIEW_MESSAGE):
+        status_label = '方案已暂停' if item.last_error == ROUTE_PAUSED_MESSAGE else '待核对原目标'
+        status_tone = 'warning'
+        action = {'kind':'manual', 'label':'核对平台接入',
+            'url':reverse('console:marketing_integration_edit',args=[item.integration_id]),
+            'reason':item.last_error}
+    elif retryable:
         action = {
             'kind': 'retry',
             'label': '精确重试',

@@ -1,4 +1,5 @@
 from email.message import Message
+import urllib.request
 from unittest.mock import patch
 
 from django.test import SimpleTestCase
@@ -6,7 +7,9 @@ from django.test import SimpleTestCase
 from leads.whatsapp_cloud import WhatsAppCloudError
 from leads.whatsapp_media import (
     MockWhatsAppMediaClient,
+    _ValidatedRedirectHandler,
     YCloudWhatsAppMediaClient,
+    _open_validated_request,
     _safe_meta_media_url,
     _safe_ycloud_media_url,
 )
@@ -63,10 +66,10 @@ class WhatsAppMediaClientTests(SimpleTestCase):
             with self.subTest(value=value), self.assertRaises(WhatsAppCloudError):
                 _safe_ycloud_media_url(value)
 
-    @patch('leads.whatsapp_media.urllib.request.urlopen')
-    def test_ycloud_media_download_uses_api_key_and_size_bounded_reader(self, urlopen):
+    @patch('leads.whatsapp_media._open_validated_request')
+    def test_ycloud_media_download_uses_api_key_and_size_bounded_reader(self, open_request):
         url = 'https://api.ycloud.com/v2/whatsapp/media/download/123?sig=redacted'
-        urlopen.return_value = _MediaResponse(b'jpeg-bytes', url, 'image/jpeg')
+        open_request.return_value = _MediaResponse(b'jpeg-bytes', url, 'image/jpeg')
         client = YCloudWhatsAppMediaClient.__new__(YCloudWhatsAppMediaClient)
         client.api_key = 'unit-test-api-key'
         client.timeout = 2
@@ -77,7 +80,44 @@ class WhatsAppMediaClientTests(SimpleTestCase):
             download_url=url,
         )
 
-        request = urlopen.call_args.args[0]
+        request = open_request.call_args.args[0]
         self.assertEqual(request.get_header('X-api-key'), 'unit-test-api-key')
+        self.assertIs(open_request.call_args.kwargs['validator'], _safe_ycloud_media_url)
         self.assertEqual(result.content, b'jpeg-bytes')
         self.assertEqual(result.mime_type, 'image/jpeg')
+
+    def test_redirect_handler_rejects_untrusted_target_before_building_request(self):
+        handler = _ValidatedRedirectHandler(_safe_ycloud_media_url)
+        original = urllib.request.Request(
+            'https://api.ycloud.com/v2/whatsapp/media/download/123',
+            headers={'X-API-Key': 'must-not-leak'},
+        )
+
+        with self.assertRaises(WhatsAppCloudError) as raised:
+            handler.redirect_request(
+                original,
+                None,
+                302,
+                'Found',
+                Message(),
+                'https://attacker.example.invalid/collect',
+            )
+
+        self.assertEqual(raised.exception.code, 'unsafe_media_url')
+
+    @patch('leads.whatsapp_media.urllib.request.build_opener')
+    def test_validated_open_checks_initial_url_and_installs_redirect_guard(self, build_opener):
+        response = _MediaResponse(b'ok', 'https://api.ycloud.com/v2/whatsapp/media/download/123', 'image/jpeg')
+        build_opener.return_value.open.return_value = response
+        request = urllib.request.Request('https://api.ycloud.com/v2/whatsapp/media/download/123')
+
+        actual = _open_validated_request(
+            request,
+            timeout=3,
+            validator=_safe_ycloud_media_url,
+        )
+
+        self.assertIs(actual, response)
+        redirect_handler = build_opener.call_args.args[0]
+        self.assertIsInstance(redirect_handler, _ValidatedRedirectHandler)
+        build_opener.return_value.open.assert_called_once_with(request, timeout=3)

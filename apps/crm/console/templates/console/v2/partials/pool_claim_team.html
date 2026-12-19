@@ -1,0 +1,8 @@
+{% if workspace.claim_teams|length > 1 %}
+<select name="team_id" class="form-select form-select-sm" style="width:8rem" aria-label="领取团队" required>
+    <option value="">选择团队</option>
+    {% for team in workspace.claim_teams %}<option value="{{ team.pk }}">{{ team.name }}</option>{% endfor %}
+</select>
+{% else %}
+{% for team in workspace.claim_teams %}<input type="hidden" name="team_id" value="{{ team.pk }}">{% endfor %}
+{% endif %}

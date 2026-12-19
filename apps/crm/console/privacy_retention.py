@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 from datetime import timedelta
+from functools import partial
 from pathlib import Path
 
 from django.conf import settings
@@ -27,6 +28,7 @@ from leads.models import (
 
 from .crm_files import retire_private_attachments
 from leads.crm_relationships import all_linked_targets_in_scope_q
+from leads.models import Opportunity, Task
 
 
 TERMINAL_LEAD_STAGES = frozenset({'won', 'lost', 'spam'})
@@ -43,11 +45,15 @@ def _lead_candidates(policy: RetentionPolicy, *, now):
         stage__in=TERMINAL_LEAD_STAGES,
         stage_updated_at__lt=cutoff,
     ).filter(
+        Q(config_json__privacy_deleted__isnull=True) | ~Q(config_json__privacy_deleted=True),
+    ).filter(
+        Q(consent_json__privacy_deleted__isnull=True) | ~Q(consent_json__privacy_deleted=True),
+    ).filter(
         ~Q(full_name='') | ~Q(email='') | ~Q(phone='') | ~Q(message='')
     )
 
 
-def _retention_subject_scope(*, policy: RetentionPolicy, lead_ids) -> dict[str, list[int]]:
+def _retention_subject_scope(*, policy: RetentionPolicy, lead_ids, lock_contacts=False) -> dict[str, list[int]]:
     """Resolve only same-site CRM targets explicitly converted from these leads."""
 
     lead_ids = list(lead_ids)
@@ -55,16 +61,26 @@ def _retention_subject_scope(*, policy: RetentionPolicy, lead_ids) -> dict[str, 
         submission_id__in=lead_ids,
         submission__site=policy.site,
     )
+    contacts = Contact.objects.filter(site=policy.site, pk__in=conversions.values('contact_id')).order_by('pk')
+    if lock_contacts:
+        contacts = contacts.select_for_update()
+    contact_ids = list(contacts.values_list('pk', flat=True))
+    # A candidate lead does not own a shared contact's entire lifecycle. Check
+    # current references after acquiring contact locks in the execution path.
+    from leads.crm_services import TERMINAL_OPPORTUNITY_STAGES, TERMINAL_TASK_STATUSES
+    retained = set(LeadConversion.objects.filter(contact_id__in=contact_ids)
+        .exclude(submission_id__in=lead_ids).values_list('contact_id', flat=True))
+    retained.update(Opportunity.objects.filter(primary_contact_id__in=contact_ids)
+        .exclude(stage__in=TERMINAL_OPPORTUNITY_STAGES).values_list('primary_contact_id', flat=True))
+    retained.update(Task.objects.filter(contact_id__in=contact_ids)
+        .exclude(status__in=TERMINAL_TASK_STATUSES).values_list('contact_id', flat=True))
     return {
         'submission_ids': lead_ids,
         'company_ids': list(
             conversions.filter(company__site=policy.site)
             .values_list('company_id', flat=True).distinct()
         ),
-        'contact_ids': list(
-            conversions.filter(contact__site=policy.site)
-            .values_list('contact_id', flat=True).distinct()
-        ),
+        'contact_ids': [key for key in contact_ids if key not in retained],
         'opportunity_ids': list(
             conversions.filter(opportunity__site=policy.site)
             .values_list('opportunity_id', flat=True).distinct()
@@ -91,9 +107,12 @@ def retention_preview(policy: RetentionPolicy, *, now=None) -> dict:
     leads = _lead_candidates(policy, now=now)
     lead_ids = list(leads.values_list('id', flat=True))
     subject_scope = _retention_subject_scope(policy=policy, lead_ids=lead_ids)
+    all_contacts = Contact.objects.filter(site=policy.site,
+        pk__in=LeadConversion.objects.filter(submission_id__in=lead_ids,submission__site=policy.site).values('contact_id')).count()
     return {
         'generated_at': now,
         'enabled': policy.enabled,
+        'retained_shared_contacts': all_contacts - len(subject_scope['contact_ids']),
         'policy': {
             'lead_pii_retention_days': policy.lead_pii_retention_days,
             'inbound_payload_retention_days': policy.inbound_payload_retention_days,
@@ -104,6 +123,7 @@ def retention_preview(policy: RetentionPolicy, *, now=None) -> dict:
         },
         'candidates': {
             'lead_pii': len(lead_ids),
+            'contacts': len(subject_scope['contact_ids']),
             'private_attachments': _retention_attachment_queryset(
                 policy=policy,
                 subject_scope=subject_scope,
@@ -180,6 +200,41 @@ def update_retention_policy(
     return policy
 
 
+def _finalize_whatsapp_media_delete(*, media_id: int, storage_path: str, media_root: Path) -> None:
+    """Delete a committed media tombstone and retain retry evidence on failure."""
+
+    try:
+        path = Path(storage_path).resolve()
+        path.relative_to(media_root)
+        if path == media_root:
+            raise ValueError('media_root_is_not_a_file')
+        path.unlink(missing_ok=True)
+    except (OSError, RuntimeError, ValueError):
+        WhatsAppMedia.objects.filter(
+            pk=media_id,
+            status='deleted',
+            storage_path=storage_path,
+        ).update(
+            error_message='媒体文件物理清理失败；保留路径等待下次保留策略重试。',
+            next_attempt_at=timezone.now() + timedelta(minutes=15),
+            updated_at=timezone.now(),
+        )
+        return
+
+    WhatsAppMedia.objects.filter(
+        pk=media_id,
+        status='deleted',
+        storage_path=storage_path,
+    ).update(
+        storage_path='',
+        file_size_bytes=0,
+        sha256='',
+        error_message='',
+        next_attempt_at=None,
+        updated_at=timezone.now(),
+    )
+
+
 @transaction.atomic
 def execute_retention_policy(*, policy: RetentionPolicy, actor, now=None) -> dict:
     if not policy.enabled:
@@ -197,29 +252,28 @@ def execute_retention_policy(*, policy: RetentionPolicy, actor, now=None) -> dic
     media_items = list(
         WhatsAppMedia.objects.select_for_update().filter(
             message__conversation__site=policy.site,
-            created_at__lt=whatsapp_media_cutoff,
-            status='ready',
+        ).filter(
+            Q(created_at__lt=whatsapp_media_cutoff, status='ready')
+            | Q(status='deleted')
         ).exclude(storage_path='')
     )
     for media in media_items:
-        path = Path(media.storage_path).resolve()
-        try:
-            path.relative_to(media_root)
-        except ValueError:
-            path = None
-        if path is not None:
-            path.unlink(missing_ok=True)
-        media.storage_path = ''
-        media.file_size_bytes = 0
-        media.sha256 = ''
+        storage_path = media.storage_path
+        was_ready = media.status == 'ready'
         media.status = 'deleted'
         media.error_message = ''
         media.next_attempt_at = None
         media.save(update_fields=[
-            'storage_path', 'file_size_bytes', 'sha256', 'status',
-            'error_message', 'next_attempt_at', 'updated_at',
+            'status', 'error_message', 'next_attempt_at', 'updated_at',
         ])
-        media_removed += 1
+        transaction.on_commit(partial(
+            _finalize_whatsapp_media_delete,
+            media_id=media.id,
+            storage_path=storage_path,
+            media_root=media_root,
+        ))
+        if was_ready:
+            media_removed += 1
 
     whatsapp_messages_cleared = WhatsAppMessage.objects.filter(
         conversation__site=policy.site,
@@ -266,7 +320,7 @@ def execute_retention_policy(*, policy: RetentionPolicy, actor, now=None) -> dic
 
     leads = list(_lead_candidates(policy, now=now).select_for_update().select_related('form'))
     lead_ids = [item.id for item in leads]
-    subject_scope = _retention_subject_scope(policy=policy, lead_ids=lead_ids)
+    subject_scope = _retention_subject_scope(policy=policy, lead_ids=lead_ids, lock_contacts=True)
     contact_ids = subject_scope['contact_ids']
     for submission in leads:
         ConsentRecord.objects.create(
@@ -350,6 +404,9 @@ def execute_retention_policy(*, policy: RetentionPolicy, actor, now=None) -> dic
         'executed_at': now,
         'lead_pii_anonymized': len(lead_ids),
         'contacts_anonymized': contacts_updated,
+        'private_attachments_retired': attachments_removed,
+        'private_attachment_cleanup_status': 'separate_verification_required' if attachments_removed else 'not_applicable',
+        # Kept for existing consumers; this is logical retirement, not physical removal.
         'private_attachments_removed': attachments_removed,
         'inbound_payloads_cleared': inbound_updated,
         'outbox_payloads_cleared': outbox_updated,

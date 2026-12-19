@@ -1,15 +1,15 @@
 :root {
-  font-family: Inter, "Segoe UI", "Microsoft YaHei", sans-serif;
-  color: #24344d;
-  background: #fff;
+  font-family: var(--nc-font, Inter, "Segoe UI", "Microsoft YaHei", sans-serif);
+  color: var(--nc-text, #24344d);
+  background: var(--nc-surface, #fff);
   font-synthesis: none;
   font-size: 14px;
   line-height: 1.5;
-  --blue: #2563c7;
-  --ink: #192c48;
-  --muted: #687990;
-  --line: #e2e8f0;
-  --subtle: #f7f9fc;
+  --blue: var(--nc-blue, #2563c7);
+  --ink: var(--nc-text, #192c48);
+  --muted: var(--nc-text-muted, #687990);
+  --line: var(--nc-border, #e2e8f0);
+  --subtle: var(--nc-surface-muted, #f7f9fc);
   --sidebar: 208px;
   --meta: #2866bd;
   --website: #168475;

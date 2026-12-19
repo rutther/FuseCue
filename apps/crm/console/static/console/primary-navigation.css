@@ -24,6 +24,7 @@
     overflow: hidden;
     border-right: 1px solid var(--nc-border);
     background: #fff;
+    /* Own typography instead of inheriting different legacy/Tabler body defaults. */
     color: var(--nc-text);
     font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", "PingFang SC", sans-serif;
     font-size: 14px;

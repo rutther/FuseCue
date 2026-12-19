@@ -2,7 +2,7 @@
 
 <img src="docs/brand/fusecue-logo.png" alt="FuseCue logo" width="360" height="116">
 
-[简体中文](README.zh-CN.md) · [Live example site](https://vorntek.com/) · [Downloads](https://github.com/rutther/FuseCue/releases/tag/v0.2.0-rc.8) · [Installation](#isolated-quick-start)
+[简体中文](README.zh-CN.md) · [Live example site](https://vorntek.com/) · [Downloads](https://github.com/rutther/FuseCue/releases/tag/v0.2.0-rc.9) · [Installation](#isolated-quick-start)
 
 An open-source, self-hosted company website and CRM for B2B sales teams. Publish a product catalogue, collect inquiries from its pages, and give the sales team one place to assign leads, track conversations and agree on the next step.
 
@@ -26,15 +26,17 @@ An open-source, self-hosted company website and CRM for B2B sales teams. Publish
 
 *Demo leads with names, contact details, account names, and submission details masked.*
 
-### Guided acquisition loop
+### How landing pages connect to sales
 
-[![Guided acquisition loop connecting Meta, a landing page, an inquiry form, CRM, and server events](docs/screenshots/guided-loop.png)](docs/screenshots/guided-loop.png)
+[![Two demo acquisition plans share a form and route inquiries into sales](docs/screenshots/guided-loop.png)](docs/screenshots/guided-loop.png)
 
-*The demo canvas shows how a website inquiry becomes a CRM lead and how browser and server events connect back to Meta. No live dataset is connected.*
+*In Marketing → Guided loop, choose Relationship view. These two drafts share a form. Follow a branch to see its pages, sales leads and intended return destination. The demo sends no events to Meta.*
+
+[Open the relationship view on the demo site](https://vorntek.com/admin/marketing/guided-loop/#/loops?view=relations) (staff sign-in required).
 
 ## Isolated quick start
 
-Download and extract a [source release](https://github.com/rutther/FuseCue/releases/tag/v0.2.0-rc.8). On a Linux host with Python 3, Docker Engine and Docker Compose, run these commands from the extracted directory:
+Download and extract a [source release](https://github.com/rutther/FuseCue/releases/tag/v0.2.0-rc.9). On a Linux host with Python 3, Docker Engine and Docker Compose, run these commands from the extracted directory:
 
 ```sh
 python3 scripts/build_vorntek_site.py

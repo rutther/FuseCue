@@ -17,6 +17,7 @@ from console.capabilities import (
     can_sales,
     require_sales,
     sales_capability_scope,
+    sales_capability_scopes,
 )
 
 from .models import (
@@ -157,8 +158,47 @@ def _finish_receipt(receipt: CrmMutationReceipt, *, company: Company, result: di
     receipt.save(update_fields=['status', 'entity_table', 'entity_id', 'result_json', 'updated_at'])
 
 
-def _team_for_actor(actor, *, requested_team: SalesTeam | None = None) -> SalesTeam:
+def _related_customer_work_ids(company: Company) -> tuple[list[int], list[int], list[int]]:
+    """Return the complete customer relationship graph used by pool writes.
+
+    Release, archive, claim and assignment must agree on what constitutes work
+    belonging to a customer.  Keeping this traversal in one place prevents an
+    indirect contact, opportunity or converted-lead task from being orphaned
+    when ownership changes.
+    """
+
+    contact_ids = list(
+        Contact.objects.filter(company=company).order_by('pk').values_list('pk', flat=True)
+    )
+    opportunity_ids = list(
+        Opportunity.objects.filter(company=company).order_by('pk').values_list('pk', flat=True)
+    )
+    submission_ids = list(
+        LeadConversion.objects.filter(company=company)
+        .order_by('submission_id')
+        .values_list('submission_id', flat=True)
+    )
+    return contact_ids, opportunity_ids, submission_ids
+
+
+def _actionable_customer_tasks(company: Company):
+    contact_ids, opportunity_ids, submission_ids = _related_customer_work_ids(company)
+    return Task.objects.filter(status__in=ACTIONABLE_TASK_STATUSES).filter(
+        Q(company=company)
+        | Q(contact_id__in=contact_ids)
+        | Q(opportunity_id__in=opportunity_ids)
+        | Q(submission_id__in=submission_ids)
+    ).distinct()
+
+
+def _team_for_actor(actor, *, requested_team: SalesTeam | None = None, site=None) -> SalesTeam:
     if requested_team is not None:
+        teams = SalesTeam.objects.filter(pk=requested_team.pk)
+        if site is not None:
+            teams = teams.filter(site=site)
+        requested_team = teams.first()
+        if requested_team is None:
+            raise CustomerPoolError('领取团队不属于当前站点。', code='team_invalid')
         if not requested_team.enabled:
             raise CustomerPoolError('销售团队已停用。', code='team_disabled')
         if sales_capability_scope(actor, SalesCapability.POOL_CLAIM) is DataScope.ALL:
@@ -166,11 +206,10 @@ def _team_for_actor(actor, *, requested_team: SalesTeam | None = None) -> SalesT
         if not SalesTeamMember.objects.filter(team=requested_team, user=actor).exists():
             raise PermissionDenied('当前账号不属于所选销售团队。')
         return requested_team
-    memberships = list(
-        SalesTeamMember.objects.select_related('team')
-        .filter(user=actor, team__enabled=True)
-        .order_by('team_id')[:2]
-    )
+    membership_scope = SalesTeamMember.objects.select_related('team').filter(user=actor, team__enabled=True)
+    if site is not None:
+        membership_scope = membership_scope.filter(team__site=site)
+    memberships = list(membership_scope.order_by('team_id')[:2])
     if not memberships:
         raise CustomerPoolError('当前账号未加入可用销售团队。', code='team_required')
     if len(memberships) > 1:
@@ -495,7 +534,7 @@ def archive_reviewed_customer(
     if original_state == 'available':
         if company.owner_user_id is not None:
             raise CustomerPoolConflict('客户归属状态异常，请刷新后重试。')
-        if Task.objects.filter(company=company, status__in=ACTIONABLE_TASK_STATUSES).exists():
+        if _actionable_customer_tasks(company).exists():
             raise CustomerPoolError('该客户仍有未完成任务，不能从公海归档。', code='active_tasks_block_archive')
         if Opportunity.objects.filter(
             company=company,
@@ -591,6 +630,10 @@ def restore_archived_customer(
 @transaction.atomic
 def claim_customer(*, company_id: int, site, actor, expected_version: int, idempotency_token: str, team: SalesTeam | None = None) -> CustomerMutationResult:
     require_sales(actor, SalesCapability.POOL_CLAIM)
+    # Every existing-customer mutation locks Company first, then its receipt,
+    # then CompanyPoolState.  The previous state->company claim order formed a
+    # reproducible PostgreSQL deadlock with manager assignment/archive.
+    company = Company.objects.select_for_update().get(pk=company_id, site=site)
     payload = {'site_id': site.pk, 'company_id': company_id, 'expected_version': expected_version, 'team_id': getattr(team, 'pk', None)}
     receipt, replayed = _receipt(
         site=site,
@@ -600,15 +643,13 @@ def claim_customer(*, company_id: int, site, actor, expected_version: int, idemp
         payload=payload,
     )
     if replayed:
-        company = Company.objects.get(pk=receipt.entity_id, site=site)
         return CustomerMutationResult(company=company, pool_state=company.pool_state, replayed=True)
-    pool_state = CompanyPoolState.objects.select_for_update().select_related('company').get(company_id=company_id, company__site=site)
-    company = Company.objects.select_for_update().get(pk=company_id, site=site)
+    pool_state = CompanyPoolState.objects.select_for_update().get(company=company)
     if pool_state.state != 'available' or company.owner_user_id is not None:
         raise CustomerPoolConflict()
     if pool_state.version != expected_version:
         raise CustomerPoolConflict('客户状态已经变化，请刷新后重试。')
-    resolved_team = _team_for_actor(actor, requested_team=team)
+    resolved_team = _team_for_actor(actor, requested_team=team, site=site)
     if company.team_id != resolved_team.pk and sales_capability_scope(
         actor, SalesCapability.POOL_CLAIM
     ) is not DataScope.ALL:
@@ -699,7 +740,7 @@ def claim_customers_bulk(
     if len(company_ids) != len(set(company_ids)):
         raise CustomerPoolError('同一家客户不能重复选择。', code='bulk_selection_duplicate')
 
-    resolved_team = _team_for_actor(actor, requested_team=team)
+    resolved_team = _team_for_actor(actor, requested_team=team, site=site)
     items: list[CustomerBulkClaimItemResult] = []
     for company_id, expected_version in selections:
         item_token = 'bulk-claim:' + hashlib.sha256(
@@ -936,7 +977,7 @@ def release_customer(*, company_id: int, site, actor, expected_version: int, ide
     pool_state = CompanyPoolState.objects.select_for_update().get(company=company)
     if pool_state.state != 'owned' or pool_state.version != expected_version:
         raise CustomerPoolConflict('客户状态已经变化，请刷新后重试。')
-    if Task.objects.filter(company=company, status__in=ACTIONABLE_TASK_STATUSES).exists():
+    if _actionable_customer_tasks(company).exists():
         raise CustomerPoolError('该客户仍有未完成任务，不能释放到公海。', code='active_tasks_block_release')
     if Opportunity.objects.filter(company=company, stage__in=ACTIONABLE_OPPORTUNITY_STAGES).exists():
         raise CustomerPoolError('该客户仍有进行中的商机，不能释放到公海。', code='active_opportunities_block_release')
@@ -973,20 +1014,22 @@ def public_pool_queryset(*, site, actor):
         .prefetch_related('customer_sources', 'contact_points')
         .order_by('-pool_state__published_at', '-id')
     )
-    scope = sales_capability_scope(actor, SalesCapability.POOL_READ)
-    if scope is DataScope.ALL:
+    scopes = sales_capability_scopes(actor, SalesCapability.POOL_READ)
+    if DataScope.ALL in scopes:
         return queryset
-    if scope is DataScope.TEAM:
-        team_ids = SalesTeamMember.objects.filter(
+    team_filter = None
+    if DataScope.TEAM in scopes:
+        managed_team_ids = SalesTeamMember.objects.filter(
             user=actor,
             membership_role='manager',
             team__enabled=True,
         ).values('team_id')
-        return queryset.filter(team_id__in=team_ids)
-    if scope is DataScope.OWN:
-        team_ids = SalesTeamMember.objects.filter(
+        team_filter = Q(team_id__in=managed_team_ids)
+    if DataScope.OWN in scopes:
+        member_team_ids = SalesTeamMember.objects.filter(
             user=actor,
             team__enabled=True,
         ).values('team_id')
-        return queryset.filter(team_id__in=team_ids)
-    return queryset.none()
+        member_filter = Q(team_id__in=member_team_ids)
+        team_filter = member_filter if team_filter is None else team_filter | member_filter
+    return queryset.filter(team_filter) if team_filter is not None else queryset.none()

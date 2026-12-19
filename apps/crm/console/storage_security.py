@@ -127,6 +127,57 @@ def resolve_storage_asset_path(
     return _resolve_relative_candidate(parts, allowed_roots)
 
 
+def open_storage_asset_file(
+    storage_path: str | os.PathLike[str],
+    *,
+    roots: Iterable[str | os.PathLike[str]] | str | os.PathLike[str] | None = None,
+):
+    """Resolve and atomically bind a private asset read to one regular inode.
+
+    The returned binary stream owns the descriptor.  Identity is checked before
+    and after ``open`` so a path replacement cannot redirect the subsequent
+    response, and multiply-linked files are rejected rather than treating the
+    allowlisted pathname as proof of object ownership.
+    """
+
+    path = resolve_storage_asset_path(storage_path, roots=roots)
+    try:
+        before = path.lstat()
+    except OSError:
+        raise StorageSecurityError('file_unavailable') from None
+    if not stat.S_ISREG(before.st_mode) or before.st_nlink != 1:
+        raise StorageSecurityError('shared_or_nonregular_file')
+
+    flags = os.O_RDONLY | getattr(os, 'O_BINARY', 0) | getattr(os, 'O_NOFOLLOW', 0)
+    descriptor = None
+    try:
+        descriptor = os.open(path, flags)
+        opened = os.fstat(descriptor)
+        current = path.lstat()
+        identities = {
+            (before.st_dev, before.st_ino),
+            (opened.st_dev, opened.st_ino),
+            (current.st_dev, current.st_ino),
+        }
+        if (
+            len(identities) != 1
+            or not stat.S_ISREG(opened.st_mode)
+            or opened.st_nlink != 1
+            or current.st_nlink != 1
+        ):
+            raise StorageSecurityError('file_changed_during_open')
+        stream = os.fdopen(descriptor, 'rb')
+        descriptor = None
+        return stream, path
+    except StorageSecurityError:
+        raise
+    except OSError:
+        raise StorageSecurityError('file_unavailable') from None
+    finally:
+        if descriptor is not None:
+            os.close(descriptor)
+
+
 def resolve_import_source_path(
     source_path: str | os.PathLike[str],
     *,

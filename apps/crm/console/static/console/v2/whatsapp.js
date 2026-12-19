@@ -92,6 +92,37 @@
     const messageBody = workspace.querySelector('[data-wa-body]');
     const fileInput = workspace.querySelector('[data-wa-file]');
     const fileLabel = workspace.querySelector('[data-wa-file-label]');
+    const composerDraftKey = workspace.dataset.conversationId
+        ? `nc:whatsapp:composer:${workspace.dataset.conversationId}`
+        : '';
+    const saveComposerDraft = () => {
+        if (!composerDraftKey) return;
+        const draft = {
+            body: messageBody?.value || '',
+            mode: modeSelect?.value || 'text',
+            template: templateSelect?.value || '',
+            reply: workspace.querySelector('[data-wa-reply-id]')?.value || '',
+        };
+        if (draft.body || draft.template || draft.reply || draft.mode !== 'text') {
+            sessionStorage.setItem(composerDraftKey, JSON.stringify(draft));
+        } else {
+            sessionStorage.removeItem(composerDraftKey);
+        }
+    };
+    if (composerDraftKey) {
+        try {
+            const draft = JSON.parse(sessionStorage.getItem(composerDraftKey) || 'null');
+            if (draft && typeof draft === 'object') {
+                if (messageBody && typeof draft.body === 'string') messageBody.value = draft.body;
+                if (modeSelect && [...modeSelect.options].some((option) => option.value === draft.mode && !option.disabled)) modeSelect.value = draft.mode;
+                if (templateSelect && [...templateSelect.options].some((option) => option.value === draft.template)) templateSelect.value = draft.template;
+                const replyControl = workspace.querySelector('[data-wa-reply-id]');
+                if (replyControl && typeof draft.reply === 'string') replyControl.value = draft.reply;
+            }
+        } catch (_error) {
+            sessionStorage.removeItem(composerDraftKey);
+        }
+    }
 
     const syncMode = () => {
         if (!modeSelect) return;
@@ -111,6 +142,9 @@
         if (fileInput) fileInput.disabled = templateMode || sendForm?.dataset.waBlocked === 'true';
     };
     modeSelect?.addEventListener('change', syncMode);
+    modeSelect?.addEventListener('change', saveComposerDraft);
+    templateSelect?.addEventListener('change', saveComposerDraft);
+    messageBody?.addEventListener('input', saveComposerDraft);
     syncMode();
 
     composeTabs.forEach((tab) => {
@@ -141,12 +175,14 @@
             if (replyInput) replyInput.value = button.dataset.waReply || '';
             if (replyingLabel) replyingLabel.textContent = button.dataset.waReplyLabel || '客户消息';
             if (replying) replying.hidden = false;
+            saveComposerDraft();
             messageBody?.focus();
         });
     });
     workspace.querySelector('[data-wa-reply-clear]')?.addEventListener('click', () => {
         if (replyInput) replyInput.value = '';
         if (replying) replying.hidden = true;
+        saveComposerDraft();
     });
 
     sendForm?.addEventListener('submit', async (event) => {
@@ -172,6 +208,7 @@
         try {
             await post(sendForm.action, new FormData(sendForm));
             sendFeedback.textContent = '已提交到发送队列。';
+            if (composerDraftKey) sessionStorage.removeItem(composerDraftKey);
             resetIdempotency();
             reloadAfterSuccess();
         } catch (error) {

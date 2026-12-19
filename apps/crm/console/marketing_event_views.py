@@ -14,10 +14,10 @@ from leads.models import LeadInboundEvent
 
 from .access import MARKETING_ROLES, primary_role_label, safe_next_url, user_has_any_role
 from .audit import record_audit
-from .error_redaction import redact_event_error
 from .marketing_event_queries import (
     build_marketing_event_workspace,
     canonical_marketing_event_query,
+    redact_event_error,
 )
 from .marketing_queries import marketing_retry_max_attempts
 from .navigation import build_navigation
@@ -69,7 +69,7 @@ def _error_workspace(*, site, request) -> dict:
         'active_filter_labels': [],
         'clear_filters_url': endpoint,
         'view_all_url': f'{endpoint}?status=all',
-        'platforms_url': f'{reverse("console:marketing")}?tab=integrations',
+        'platforms_url': reverse('console:marketing_integrations'),
         'attribution_url': reverse('console:marketing_attribution'),
         'current_url': request.get_full_path() or endpoint,
         'pagination': {
@@ -104,6 +104,7 @@ def marketing_events(request):
         'console/v2/pages/marketing_events.html',
         {
             'workspace': workspace,
+            'resource_navigation': True,
             'nav_items': build_navigation('marketing_events', request.user),
             'console_role_label': primary_role_label(request.user),
             'preview_site_url': f'{PUBLIC_PREVIEW_BASE_URL}/?lang={locale.locale_code}',

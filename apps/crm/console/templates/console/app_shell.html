@@ -4,20 +4,20 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>{{ page_payload.title }} - {{ console_brand.browser_title }}</title>
-    <link rel="stylesheet" href="{% static 'console/admin-shell.css' %}?v=20260831a">
-    <link rel="stylesheet" href="{% static 'console/primary-navigation.css' %}?v=20261020-unified1">
+    <title>{{ page_payload.title }} - {{ console_brand.browser_title|default:'FuseCue 后台' }}</title>
+    <link rel="stylesheet" href="{% static 'console/admin-shell.css' %}?v=20261020-unified2">
+    <link rel="stylesheet" href="{% static 'console/primary-navigation.css' %}?v=20261020-unified2">
+    <link rel="stylesheet" href="{% static 'console/resource-navigation.css' %}?v=20261129-shell">
+    <link rel="stylesheet" href="{% static 'console/session-tools.css' %}?v=20261115-pc1">
     {% if extra_stylesheets %}
         {% for stylesheet in extra_stylesheets %}
-            <link rel="stylesheet" href="{% static stylesheet %}?v=20260831c">
+            <link rel="stylesheet" href="{% static stylesheet %}?v={{ stylesheet_version|default:'20260831c' }}">
         {% endfor %}
     {% endif %}
-<link rel="stylesheet" href="{% static 'console/vorntek-brand.css' %}">
-    {% for stylesheet in plugin_stylesheets %}
-        <link rel="stylesheet" href="{{ stylesheet }}">
-    {% endfor %}
+    {% for stylesheet in plugin_stylesheets %}<link rel="stylesheet" href="{{ stylesheet }}">{% endfor %}
+    <link rel="icon" type="image/svg+xml" href="{% static 'console/fuseq-icon.svg' %}">
 </head>
-<body class="admin-body">
+<body class="admin-body nc-resource-navigation">
     <a class="admin-skip-link" href="#main-content">跳到主要内容</a>
     <form id="csrf-template" class="hidden-csrf" aria-hidden="true">
         {% csrf_token %}
@@ -29,6 +29,7 @@
         <main class="main nc-app" id="main-content" tabindex="-1">
             <header class="topbar">
                 <div class="module-head">
+                    {% include "console/_primary_navigation_open.html" %}
                     <h1 class="module-title">{{ page_payload.title }}</h1>
                     {% if page_payload.description %}
                         <span>{{ page_payload.description }}</span>
@@ -53,19 +54,15 @@
                     <div class="topbar-note">{{ page_payload.workspaceMeta }}</div>
                 {% endif %}
 
-                <div class="session-row">
-                    <a href="{{ preview_site_url }}" class="button neutral button-with-icon" target="_blank" rel="noreferrer"><i data-lucide="external-link"></i><span>查看网站</span></a>
-                    <span class="session-avatar" aria-hidden="true">{{ request.user.get_username|slice:':1'|upper }}</span>
-                    <div class="session-user">
-                        <strong>{{ request.user.get_username }}</strong>
-                        <span>{{ console_role_label }}</span>
-                    </div>
-                    <form action="{% url 'logout' %}" method="post" class="inline-form">
-                        {% csrf_token %}
-                        <button type="submit" class="button neutral">退出登录</button>
-                    </form>
-                </div>
+                {% include 'console/_session_tools.html' %}
             </header>
+
+            {% if page_payload.sectionKey == 'releases' %}
+                <section class="nc-release-boundary" aria-label="预览与生产发布说明" data-nc-release-boundary>
+                    <strong>预览、内容快照与线上版本是不同状态</strong>
+                    <p>快照名称不代表当前线上版本；“已导出”或“构建成功”也不代表已上线。这里生成预览并保存内容快照，生产发布由受控部署流程执行。</p>
+                </section>
+            {% endif %}
 
             {% if not hide_toolrows %}
                 <section class="toolrow toolrow-main">
@@ -129,15 +126,14 @@
         {{ page_payload|json_script:"page-payload" }}
     {% endif %}
     <script src="{% static 'console/lucide.min.js' %}?v=20260829d" defer></script>
-    <script src="{% static 'console/admin-shell.js' %}?v=20260830g" defer></script>
     <script src="{% static 'console/primary-navigation.js' %}?v=20261020-unified1" defer></script>
-    {% for script_url in plugin_scripts %}
-        <script src="{{ script_url }}" defer></script>
-    {% endfor %}
+    <script src="{% static 'console/resource-navigation.js' %}?v=20261129-shell" defer></script>
+    <script src="{% static 'console/admin-shell.js' %}?v=20261020-unified2" defer></script>
     {% if extra_scripts %}
         {% for script in extra_scripts %}
-            <script src="{% static script %}?v=20260912a" defer></script>
+            <script src="{% static script %}?v={{ script_version|default:'20260830e' }}" defer></script>
         {% endfor %}
     {% endif %}
+    {% for script in plugin_scripts %}<script src="{{ script }}" defer></script>{% endfor %}
 </body>
 </html>

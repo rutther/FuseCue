@@ -27,7 +27,10 @@
     };
 
     const resetErrors = (form) => {
-        form.querySelectorAll('.is-invalid').forEach((field) => field.classList.remove('is-invalid'));
+        form.querySelectorAll('.is-invalid, [aria-invalid="true"]').forEach((field) => {
+            field.classList.remove('is-invalid');
+            field.removeAttribute('aria-invalid');
+        });
         form.querySelectorAll('[data-error-for]').forEach((node) => { node.textContent = ''; });
         const summary = form.querySelector('[data-nc-form-error]');
         if (summary) {
@@ -47,10 +50,11 @@
                 general.push(text);
                 return;
             }
-            const field = form.querySelector(`[name="${CSS.escape(name)}"]`);
+            const field = window.ncFormErrors?.controlFor(form, name) || form.querySelector(`[name="${CSS.escape(name)}"]`);
             const target = form.querySelector(`[data-error-for="${CSS.escape(name)}"]`);
             if (field) {
                 field.classList.add('is-invalid');
+                field.setAttribute('aria-invalid', 'true');
                 if (!firstField && !field.disabled && field.type !== 'hidden') firstField = field;
             }
             if (target) target.textContent = text;

@@ -78,7 +78,7 @@ export default function CollectionGraph({data,loops,environment,api,canManage,on
       for(const [a,b] of [[key,'form:'+s.form],['form:'+s.form,'crm:'+loop.id],['crm:'+loop.id,'target:'+s.target.id],['loop:'+loop.id,key]]) highlighted.add(JSON.stringify([a,b]));
     }
   }
-  const layoutKey='vorntek.shared-routes.v1.'+JSON.stringify([data.site,loops.map(l=>l.id),focused?.id,shared]);
+  const layoutKey='fusecue.shared-routes.v1.'+JSON.stringify([data.site,loops.map(l=>l.id),focused?.id,shared]);
   return <section className="guide-relations" aria-label="闭环配置关系图">
     <div className="relation-tools"><div className="relation-choices" role="group" aria-label="查看闭环">
       <button aria-pressed={!focused} onClick={()=>{setFocus('');setPath('');}}>本页全部</button>

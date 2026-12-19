@@ -164,15 +164,35 @@ def parse_json_body(raw_body: bytes) -> dict[str, Any]:
     return parsed
 
 
+MAX_WEBHOOK_CONTAINER_ITEMS = 1000
+
+
+def _webhook_items(container: dict[str, Any], key: str) -> list[Any]:
+    """Return a bounded event array without iterating attacker-controlled scalars.
+
+    Missing and null optional arrays are empty.  A present non-array value is a
+    malformed envelope, not an unsupported event that may be acknowledged.
+    """
+
+    value = container.get(key)
+    if value is None:
+        return []
+    if not isinstance(value, list):
+        raise InboundEventError(f'Webhook 字段 {key} 必须是数组。')
+    if len(value) > MAX_WEBHOOK_CONTAINER_ITEMS:
+        raise InboundEventError(f'Webhook 字段 {key} 项目过多。')
+    return value
+
+
 def meta_leadgen_events(payload: dict[str, Any]) -> list[dict[str, Any]]:
     if payload.get('object') != 'page':
         return []
     events: list[dict[str, Any]] = []
-    for entry in payload.get('entry') or []:
+    for entry in _webhook_items(payload, 'entry'):
         if not isinstance(entry, dict):
             continue
         page_id = str(entry.get('id') or '').strip()
-        for change in entry.get('changes') or []:
+        for change in _webhook_items(entry, 'changes'):
             if not isinstance(change, dict) or change.get('field') != 'leadgen':
                 continue
             value = change.get('value') if isinstance(change.get('value'), dict) else {}
@@ -218,11 +238,11 @@ def whatsapp_webhook_events(payload: dict[str, Any]) -> list[dict[str, Any]]:
     if payload.get('object') != 'whatsapp_business_account':
         return []
     events: list[dict[str, Any]] = []
-    for entry in payload.get('entry') or []:
+    for entry in _webhook_items(payload, 'entry'):
         if not isinstance(entry, dict):
             continue
         waba_id = str(entry.get('id') or '').strip()
-        for change in entry.get('changes') or []:
+        for change in _webhook_items(entry, 'changes'):
             if not isinstance(change, dict):
                 continue
             field = str(change.get('field') or '').strip()
@@ -257,7 +277,7 @@ def whatsapp_webhook_events(payload: dict[str, Any]) -> list[dict[str, Any]]:
                 )
                 continue
             if field == 'smb_message_echoes':
-                for message in value.get('message_echoes') or []:
+                for message in _webhook_items(value, 'message_echoes'):
                     if not isinstance(message, dict):
                         continue
                     message_id = str(message.get('id') or '').strip()
@@ -279,13 +299,13 @@ def whatsapp_webhook_events(payload: dict[str, Any]) -> list[dict[str, Any]]:
                 continue
             if field != 'messages':
                 continue
-            contacts = value.get('contacts') if isinstance(value.get('contacts'), list) else []
+            contacts = _webhook_items(value, 'contacts')
             contacts_by_wa_id = {
                 str(item.get('wa_id') or ''): item
                 for item in contacts
                 if isinstance(item, dict) and item.get('wa_id')
             }
-            for message in value.get('messages') or []:
+            for message in _webhook_items(value, 'messages'):
                 if not isinstance(message, dict):
                     continue
                 message_id = str(message.get('id') or '').strip()
@@ -304,7 +324,7 @@ def whatsapp_webhook_events(payload: dict[str, Any]) -> list[dict[str, Any]]:
                         'value': value,
                     }
                 )
-            for status in value.get('statuses') or []:
+            for status in _webhook_items(value, 'statuses'):
                 if not isinstance(status, dict):
                     continue
                 message_id = str(status.get('id') or '').strip()
@@ -868,7 +888,9 @@ def _persist_normalized_whatsapp_message(
             conversation.service_window_expires_at = conversation.last_inbound_at + WHATSAPP_CUSTOMER_SERVICE_WINDOW
             update_fields.extend(['unread_count', 'last_inbound_at', 'service_window_expires_at'])
             opted_out = message_type == 'text' and message_text.strip().upper() in WHATSAPP_OPT_OUT_KEYWORDS
-            if opted_out and conversation.opted_out_at is None:
+            if opted_out and (
+                conversation.opted_out_at is None or conversation.opt_out_reason == 'ycloud_preference'
+            ):
                 conversation.status = 'blocked'
                 conversation.opted_out_at = occurred_at
                 conversation.opt_out_reason = 'customer_keyword'
@@ -1078,6 +1100,68 @@ def process_whatsapp_coexistence_audit_receipt(receipt: LeadInboundEvent) -> Non
     return None
 
 
+@transaction.atomic
+def process_whatsapp_contact_preference_receipt(receipt: LeadInboundEvent) -> LeadSubmission | None:
+    payload = dict(receipt.payload_json or {})
+    wa_id = str(payload.get('wa_id') or '').strip()
+    preference = str(payload.get('preference') or '').strip().lower()
+    fingerprint = str(payload.get('event_fingerprint') or '').strip().lower()
+    if not wa_id or preference not in {'stop', 'resume'} or len(fingerprint) != 64:
+        raise InboundEventError('WhatsApp 营销偏好事件缺少联系人、状态或事件指纹。')
+    conversation = (
+        # ``submission`` is nullable, so PostgreSQL rejects a blanket FOR
+        # UPDATE across the outer join. Lock only the conversation row; the
+        # optional submission is updated after that identity is stable.
+        WhatsAppConversation.objects.select_for_update(of=('self',))
+        .filter(integration=receipt.integration, external_contact_id=wa_id)
+        .select_related('submission')
+        .first()
+    )
+    if conversation is None:
+        return None
+    now = timezone.now()
+    submission = conversation.submission
+    if preference == 'stop':
+        # A provider may only release a block it created. Even a pre-existing
+        # block without a reason must remain independent of provider events.
+        if (conversation.status == 'open' and conversation.opted_out_at is None
+                and not conversation.opt_out_reason):
+            conversation.opt_out_reason = 'ycloud_preference'
+        if conversation.status != 'closed':
+            conversation.status = 'blocked'
+        conversation.opted_out_at = conversation.opted_out_at or now
+        decision, marketing = 'withdrawn', False
+        WhatsAppMessage.objects.filter(
+            conversation=conversation, direction='outbound', status__in=['queued', 'failed'],
+        ).update(
+            status='failed', error_code='policy',
+            error_message='客户已通过 YCloud 停止营销消息。', retryable=False,
+            next_attempt_at=None, failed_at=now, updated_at=now,
+        )
+    else:
+        if (conversation.status != 'blocked' or conversation.opt_out_reason != 'ycloud_preference'
+                or (submission and (submission.config_json or {}).get('privacy_restricted'))):
+            return submission
+        conversation.status = 'open'
+        conversation.opted_out_at = None
+        conversation.opt_out_reason = ''
+        decision, marketing = 'granted', True
+    conversation.updated_at = now
+    conversation.save(update_fields=['status', 'opted_out_at', 'opt_out_reason', 'updated_at'])
+    if submission is not None:
+        consent = dict(submission.consent_json or {})
+        consent['marketing'] = marketing
+        submission.consent_json = consent
+        submission.updated_at = now
+        submission.save(update_fields=['consent_json', 'updated_at'])
+        ConsentRecord.objects.create(
+            submission=submission, purpose='marketing', decision=decision,
+            source='ycloud_preference', policy_version='',
+            evidence_json={'inbound_event_id': receipt.pk, 'event_fingerprint': fingerprint},
+        )
+    return submission
+
+
 def _whatsapp_status_error(status_payload: dict[str, Any]) -> tuple[str, str]:
     errors = status_payload.get('errors') if isinstance(status_payload.get('errors'), list) else []
     first = errors[0] if errors and isinstance(errors[0], dict) else {}
@@ -1223,6 +1307,7 @@ def inbound_receipt_retryability(
         ('whatsapp', 'cloud_api', 'status'),
         ('whatsapp', 'cloud_api', 'history'),
         ('whatsapp', 'cloud_api', 'contact_sync'),
+        ('whatsapp', 'cloud_api', 'contact_preference'),
     }:
         return False, '当前入站事件类型没有安全重试适配器，必须人工核对。'
 
@@ -1273,6 +1358,14 @@ def inbound_receipt_retryability(
             return False, 'Coexistence 同步收据缺少有效事件指纹，必须人工核对。'
         return True, ''
 
+    if adapter == ('whatsapp', 'cloud_api', 'contact_preference'):
+        wa_id = str(payload.get('wa_id') or '').strip()
+        preference = str(payload.get('preference') or '').strip().lower()
+        event_fingerprint = str(payload.get('event_fingerprint') or '').strip().lower()
+        if not wa_id or preference not in {'stop', 'resume'} or len(event_fingerprint) != 64:
+            return False, '营销偏好收据缺少联系人、状态或事件指纹，必须人工核对。'
+        return True, ''
+
     return False, '当前入站事件类型没有安全重试适配器，必须人工核对。'
 
 
@@ -1280,7 +1373,6 @@ def _owns_meta_inbound_claim(current: LeadInboundEvent, claimed: LeadInboundEven
     return (current.status == 'processing' and current.attempts == claimed.attempts
             and current.updated_at == claimed.updated_at
             and current.integration_id == claimed.integration_id)
-
 
 
 def _process_claimed_meta_inbound(receipt: LeadInboundEvent) -> bool:
@@ -1316,7 +1408,6 @@ def _process_claimed_meta_inbound(receipt: LeadInboundEvent) -> bool:
     return True
 
 
-
 def process_claimed_inbound_receipt(receipt: LeadInboundEvent) -> bool:
     """Process a receipt that has already been atomically claimed."""
 
@@ -1331,6 +1422,8 @@ def process_claimed_inbound_receipt(receipt: LeadInboundEvent) -> bool:
             submission = process_whatsapp_status_receipt(receipt)
         elif receipt.provider_code == 'whatsapp' and receipt.event_type in {'history', 'contact_sync'}:
             submission = process_whatsapp_coexistence_audit_receipt(receipt)
+        elif receipt.provider_code == 'whatsapp' and receipt.event_type == 'contact_preference':
+            submission = process_whatsapp_contact_preference_receipt(receipt)
         else:
             raise InboundEventError(f'不支持的外部事件：{receipt.provider_code}/{receipt.event_type}')
     except Exception as exc:
@@ -1368,6 +1461,12 @@ def process_claimed_inbound_receipt(receipt: LeadInboundEvent) -> bool:
 
 def process_inbound_receipt(receipt: LeadInboundEvent) -> bool:
     """Claim and process a pending/failed receipt without double-processing."""
+
+    # Disabling an integration pauses both new pending receipts and retries.
+    # Keep the durable receipt untouched so re-enabling can resume it without
+    # losing provider evidence or consuming an attempt.
+    if not receipt.integration.enabled:
+        return False
 
     if receipt.provider_code == 'meta' and receipt.event_type == 'leadgen':
         with transaction.atomic():

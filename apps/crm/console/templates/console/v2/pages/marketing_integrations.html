@@ -1,11 +1,11 @@
 {% extends 'console/v2/base.html' %}
 {% load static %}
-{% block title %}平台接入 · {{ brand_name }}{% endblock %}
+{% block title %}平台接入 · {{ console_brand.browser_title|default:'FuseCue 后台' }}{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'console/integration-registry.css' %}?v=20261008-system-r1">{% endblock %}
 {% block breadcrumb %}<span>营销</span><i data-lucide="chevron-right" aria-hidden="true"></i><strong>平台接入</strong>{% endblock %}
 {% block content %}
 <div class="ir-workspace">
-  <header class="ir-heading"><div><h1>平台接入</h1><p>统一维护平台资产与授权，供获客方案复用。</p><p>当前站点：{{ site.name }}</p></div>{% if can_create %}<a class="ir-button ir-primary" href="{% url 'console:marketing_integration_create' %}"><i data-lucide="plus" aria-hidden="true"></i>新建接入</a>{% endif %}</header>
+  <header class="ir-heading"><div><h1>平台接入</h1><p>当前站点：{{ site.name }}</p></div>{% if can_create %}<a class="ir-button ir-primary" href="{% url 'console:marketing_integration_create' %}"><i data-lucide="plus" aria-hidden="true"></i>新建接入</a>{% endif %}</header>
   {% if load_error %}<section class="ir-card ir-empty" role="alert"><i data-lucide="server-off" aria-hidden="true"></i><h2>暂时无法读取接入</h2><p>当前记录数量和状态未知。请重新载入，不要重复创建接入。</p><a class="ir-button" href="{% url 'console:marketing_integrations' %}">重新载入</a></section>{% else %}
   <section class="ir-card" aria-labelledby="ir-list-title">
     <div class="ir-toolbar"><h2 id="ir-list-title">接入记录 <span>{{ page.paginator.count }}</span></h2><form method="get" role="search" class="ir-filters"><label class="ir-search"><span class="visually-hidden">搜索名称、平台或资产 ID</span><i data-lucide="search" aria-hidden="true"></i><input type="search" name="q" value="{{ query }}" placeholder="搜索名称、平台或资产 ID" maxlength="200"></label><label><span class="visually-hidden">筛选环境</span><select name="environment"><option value="">全部环境</option><option value="production" {% if environment == 'production' %}selected{% endif %}>正式业务</option><option value="test" {% if environment == 'test' %}selected{% endif %}>演练测试</option></select></label><button class="ir-button" type="submit">筛选</button>{% if has_filters %}<a class="ir-reset" href="{% url 'console:marketing_integrations' %}">清除</a>{% endif %}</form></div>

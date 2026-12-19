@@ -1,6 +1,6 @@
 {% extends 'console/v2/base.html' %}
 
-{% block title %}新建网站线索闭环 · {{ brand_name }}{% endblock %}
+{% block title %}新建网站线索闭环 · {{ console_brand.browser_title|default:'FuseCue 后台' }}{% endblock %}
 {% block breadcrumb %}<a href="{% url 'console:marketing_guided_loop' %}">引导式闭环</a><i data-lucide="chevron-right" aria-hidden="true"></i><strong>新建闭环</strong>{% endblock %}
 
 {% block extra_head %}

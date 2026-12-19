@@ -20,7 +20,10 @@
     }
 
     function clearFormErrors(form) {
-        form.querySelectorAll('.is-invalid').forEach((field) => field.classList.remove('is-invalid'));
+        form.querySelectorAll('.is-invalid, [aria-invalid="true"]').forEach((field) => {
+            field.classList.remove('is-invalid');
+            field.removeAttribute('aria-invalid');
+        });
         form.querySelectorAll('[data-error-for]').forEach((node) => {
             node.textContent = '';
         });
@@ -32,12 +35,18 @@
     }
 
     function showFormErrors(form, errors) {
+        let firstInvalid = null;
         Object.entries(errors || {}).forEach(([name, messages]) => {
-            const field = form.elements.namedItem(name);
-            if (field && field.classList) field.classList.add('is-invalid');
+            const field = window.ncFormErrors?.controlFor(form, name) || form.elements.namedItem(name);
+            if (field && field.classList) {
+                field.classList.add('is-invalid');
+                field.setAttribute('aria-invalid', 'true');
+                if (!firstInvalid && !field.disabled && field.type !== 'hidden') firstInvalid = field;
+            }
             const feedback = form.querySelector(`[data-error-for="${CSS.escape(name)}"]`);
             if (feedback) feedback.textContent = Array.isArray(messages) ? messages.join(' ') : String(messages);
         });
+        if (firstInvalid) firstInvalid.focus();
     }
 
     const filterForm = document.querySelector('[data-nc-account-filters]');

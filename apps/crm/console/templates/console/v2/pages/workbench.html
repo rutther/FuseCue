@@ -1,6 +1,6 @@
 {% extends 'console/v2/base.html' %}
 
-{% block title %}{{ workbench.title|default:'工作台' }} · {{ brand_name }}{% endblock %}
+{% block title %}{{ workbench.title|default:'工作台' }} · {{ console_brand.browser_title|default:'FuseCue 后台' }}{% endblock %}
 
 {% block breadcrumb %}
     <strong>工作台</strong>

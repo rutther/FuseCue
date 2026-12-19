@@ -89,23 +89,21 @@ CONTENT_VIEW_NAMES = frozenset({
     'article_locale_enable', 'article_locale_disable', 'article_locale_make_default',
     'article_categories', 'category_create', 'category_edit', 'article_create',
     'article_edit', 'assets', 'assets_three_d', 'three_d_asset_detail',
-    'three_d_profile_create', 'three_d_profile_edit', 'three_d_profile_preview', 'three_d_placement_create',
+    'website_candidate_build', 'website_candidate_select', 'website_candidate_deploy', 'three_d_profile_preview',
+    'three_d_profile_create', 'three_d_profile_edit', 'three_d_placement_create',
     'three_d_placement_edit', 'asset_upload', 'asset_import_path', 'asset_file',
-    'releases', 'release_build_preview', 'article_release_preview',
-    'article_preview_file', 'article_isolated_file', 'website_candidate_build', 'website_candidate_select',
-    'website_candidate_deploy',
+    'releases', 'release_build_preview', 'article_release_preview', 'article_preview_file', 'article_isolated_file',
 })
 MARKETING_VIEW_NAMES = frozenset({
-    'marketing_integrations', 'marketing_integration_create',
-    'routing_canvas', 'marketing_guided_loop', 'marketing_plans',
     'flow_workspace_collection', 'flow_workspace_item',
     'flow_runtime_item', 'flow_runtime_checks',
-    'marketing_guided_loop_create', 'marketing_guided_loop_detail',
-    'marketing_guided_loop_rename', 'marketing_guided_loop_dataset',
     'marketing_attribution',
+    'marketing_guided_loop', 'routing_canvas',
+    'marketing_guided_loop_create', 'marketing_guided_loop_detail',
+    'marketing_guided_loop_dataset', 'marketing_guided_loop_rename',
     'marketing_events', 'marketing_inbound_retry',
     'marketing_outbox_review', 'marketing_outbox_reconcile',
-    'marketing', 'marketing_integration_edit', 'marketing_forms',
+    'marketing', 'marketing_plans', 'marketing_integrations', 'marketing_integration_edit', 'marketing_forms',
     'marketing_form_create', 'marketing_form_edit', 'lead_form_create',
     'lead_form_edit', 'marketing_privacy',
     'marketing_overview_data', 'integration_evidence_data', 'integration_diagnose',
@@ -113,10 +111,14 @@ MARKETING_VIEW_NAMES = frozenset({
     'privacy_request_update', 'privacy_request_register', 'privacy_request_manage',
 })
 SYSTEM_VIEW_NAMES = frozenset({
+    'system_monitor', 'system_monitor_resources', 'system_monitor_configuration',
+    'system_plugins', 'system_plugin_upload', 'system_plugin_detail', 'system_plugin_operation_create',
+    'system_plugin_operation', 'system_plugin_recovery', 'system_plugin_site_operation_create',
     'notification_reconcile',
+    'marketing_integration_create',
     'privacy_request_export', 'privacy_request_execute',
     'retention_policy_data', 'retention_policy_update', 'retention_policy_execute',
-    'system_branding', 'system_email', 'smtp_settings', 'system_data_governance',
+    'system_email', 'smtp_settings', 'system_data_governance', 'system_branding',
     'system_users', 'system_user_create', 'system_user_edit', 'system_teams',
     'system_team_create', 'system_team_edit',
 })
@@ -209,33 +211,46 @@ def default_console_route_name(user) -> str:
     return 'console:workbench'
 
 
-def lead_queryset_for_user(queryset: QuerySet[LeadSubmission], user) -> QuerySet[LeadSubmission]:
-    roles = user_role_keys(user)
+def _lead_queryset_for_roles(
+    queryset: QuerySet[LeadSubmission],
+    user,
+    roles,
+) -> QuerySet[LeadSubmission]:
     if ROLE_SYSTEM_ADMIN in roles:
         return queryset
+    scope_filter = None
     if ROLE_SALES_MANAGER in roles:
         managed_team_ids = SalesTeamMember.objects.filter(
             user=user,
             membership_role='manager',
             team__enabled=True,
         ).values('team_id')
-        return queryset.filter(team_id__in=managed_team_ids)
+        scope_filter = Q(team_id__in=managed_team_ids)
     if ROLE_SALES in roles:
-        return queryset.filter(assignee=user)
-    return queryset.none()
+        owned = Q(assignee=user)
+        scope_filter = owned if scope_filter is None else scope_filter | owned
+    return queryset.filter(scope_filter) if scope_filter is not None else queryset.none()
+
+
+def lead_queryset_for_user(queryset: QuerySet[LeadSubmission], user) -> QuerySet[LeadSubmission]:
+    return _lead_queryset_for_roles(queryset, user, user_role_keys(user))
 
 
 def active_lead_queryset(queryset: QuerySet[LeadSubmission]) -> QuerySet[LeadSubmission]:
     """Keep recoverably trashed leads out of ordinary operational surfaces."""
+
     return queryset.filter(trashed_at__isnull=True)
 
 
 def active_task_queryset(queryset: QuerySet[Task]) -> QuerySet[Task]:
     """Exclude tasks paused by lead trash without deleting historical records."""
+
     return queryset.filter(Q(submission_id__isnull=True) | Q(submission__trashed_at__isnull=True))
 
 
 def trashed_lead_queryset(queryset: QuerySet[LeadSubmission]) -> QuerySet[LeadSubmission]:
+    """Select only records intentionally exposed by the explicit trash queue."""
+
     return queryset.filter(trashed_at__isnull=False)
 
 
@@ -269,23 +284,25 @@ def whatsapp_conversation_queryset_for_user(
     roles = user_role_keys(user)
     if ROLE_SYSTEM_ADMIN in roles:
         return structurally_valid
+    scope_filter = None
     if ROLE_SALES_MANAGER in roles:
         managed_team_ids = SalesTeamMember.objects.filter(
             user=user,
             membership_role='manager',
             team__enabled=True,
         ).values('team_id')
-        return structurally_valid.filter(team_id__in=managed_team_ids)
+        scope_filter = Q(team_id__in=managed_team_ids)
     if ROLE_SALES in roles:
         member_team_ids = SalesTeamMember.objects.filter(
             user=user,
             team__enabled=True,
         ).values('team_id')
-        return structurally_valid.filter(
+        owned = (
             Q(owner_user=user)
             | Q(owner_user__isnull=True, team_id__in=member_team_ids)
         )
-    return structurally_valid.none()
+        scope_filter = owned if scope_filter is None else scope_filter | owned
+    return structurally_valid.filter(scope_filter) if scope_filter is not None else structurally_valid.none()
 
 
 def lead_attribution_queryset_for_user(
@@ -303,16 +320,18 @@ def lead_attribution_queryset_for_user(
 def _crm_owned_queryset_for_roles(queryset: QuerySet, user, roles) -> QuerySet:
     if ROLE_SYSTEM_ADMIN in roles:
         return queryset
+    scope_filter = None
     if ROLE_SALES_MANAGER in roles:
         managed_team_ids = SalesTeamMember.objects.filter(
             user=user,
             membership_role='manager',
             team__enabled=True,
         ).values('team_id')
-        return queryset.filter(team_id__in=managed_team_ids)
+        scope_filter = Q(team_id__in=managed_team_ids)
     if ROLE_SALES in roles:
-        return queryset.filter(owner_user=user)
-    return queryset.none()
+        owned = Q(owner_user=user)
+        scope_filter = owned if scope_filter is None else scope_filter | owned
+    return queryset.filter(scope_filter) if scope_filter is not None else queryset.none()
 
 
 def crm_owned_queryset_for_user(queryset: QuerySet, user) -> QuerySet:
@@ -392,27 +411,24 @@ def _all_linked_targets_visible_queryset(
                 opportunity_ids=Opportunity.objects.values('id'),
             )
         )
-    if ROLE_SALES_MANAGER in roles:
-        team_ids = SalesTeamMember.objects.filter(
-            user=user,
-            membership_role='manager',
-            team__enabled=True,
-        ).values('team_id')
-        return queryset.filter(site_contract).filter(
-            all_linked_targets_in_scope_q(
-                submission_ids=LeadSubmission.objects.filter(team_id__in=team_ids).values('id'),
-                company_ids=Company.objects.filter(team_id__in=team_ids).values('id'),
-                contact_ids=Contact.objects.filter(team_id__in=team_ids).values('id'),
-                opportunity_ids=Opportunity.objects.filter(team_id__in=team_ids).values('id'),
-            )
+    if roles.intersection({ROLE_SALES, ROLE_SALES_MANAGER}):
+        # Reuse the caller's already resolved roles.  Besides keeping the
+        # permission decision atomic, this avoids a second auth-group query on
+        # every sales workbench request.
+        visible_leads = _lead_queryset_for_roles(
+            LeadSubmission.objects.all(),
+            user,
+            roles,
         )
-    if ROLE_SALES in roles:
+        visible_companies = _crm_owned_queryset_for_roles(Company.objects.all(), user, roles)
+        visible_contacts = _crm_owned_queryset_for_roles(Contact.objects.all(), user, roles)
+        visible_opportunities = _crm_owned_queryset_for_roles(Opportunity.objects.all(), user, roles)
         return queryset.filter(site_contract).filter(
             all_linked_targets_in_scope_q(
-                submission_ids=LeadSubmission.objects.filter(assignee=user).values('id'),
-                company_ids=Company.objects.filter(owner_user=user).values('id'),
-                contact_ids=Contact.objects.filter(owner_user=user).values('id'),
-                opportunity_ids=Opportunity.objects.filter(owner_user=user).values('id'),
+                submission_ids=visible_leads.values('id'),
+                company_ids=visible_companies.values('id'),
+                contact_ids=visible_contacts.values('id'),
+                opportunity_ids=visible_opportunities.values('id'),
             )
         )
     return queryset.none()

@@ -39,6 +39,8 @@ from leads.models import (
 from .access import (
     ROLE_SALES_MANAGER,
     ROLE_SYSTEM_ADMIN,
+    active_lead_queryset,
+    active_task_queryset,
     activity_queryset_for_user,
     assignee_queryset_for_user,
     crm_owned_queryset_for_user,
@@ -48,6 +50,7 @@ from .access import (
     user_role_keys,
 )
 from .audit import record_audit
+from .commit_authorization import current_actor_for_commit
 from .capabilities import SalesCapability, require_sales
 from .crm_files import resolve_private_attachment_path, store_crm_attachment
 from .forms import resolve_storage_path as resolve_public_asset_path
@@ -764,10 +767,11 @@ def crm_attachment_download(request, attachment_id: int):
 
 @login_required
 @require_POST
+@transaction.atomic
 def crm_attachment_archive(request, attachment_id: int):
     site, _locale = default_site_locale(_requested_locale(request))
     attachment = get_object_or_404(
-        _attachment_queryset_for_user(site=site, user=request.user).select_related(
+        _attachment_queryset_for_user(site=site, user=request.user).select_for_update(of=('self',)).select_related(
             'submission', 'company', 'contact', 'opportunity'
         ),
         id=attachment_id,
@@ -1184,7 +1188,10 @@ def bulk_assign(request):
     assignee_id = request.POST.get('assignee_id')
     if not record_ids or not str(assignee_id).isdigit():
         return JsonResponse({'ok': False, 'errors': {'__all__': ['请选择记录和负责人。']}}, status=400)
-    assignee = get_object_or_404(assignee_queryset_for_user(request.user, site=site), id=int(assignee_id))
+    actor = current_actor_for_commit(request.user.pk, request.session.session_key,
+        {ROLE_SALES_MANAGER, ROLE_SYSTEM_ADMIN}, related_user_ids=(int(assignee_id),))
+    roles = user_role_keys(actor)
+    assignee = get_object_or_404(assignee_queryset_for_user(actor, site=site), id=int(assignee_id))
     membership_queryset = SalesTeamMember.objects.filter(
         user=assignee,
         team__site=site,
@@ -1192,7 +1199,7 @@ def bulk_assign(request):
     )
     if ROLE_SYSTEM_ADMIN not in roles:
         managed_team_ids = SalesTeamMember.objects.filter(
-            user=request.user,
+            user=actor,
             membership_role='manager',
             team__site=site,
             team__enabled=True,
@@ -1204,22 +1211,22 @@ def bulk_assign(request):
 
     if record_type == 'leads':
         queryset = lead_queryset_for_user(
-            LeadSubmission.objects.select_for_update().filter(site=site, id__in=record_ids),
-            request.user,
+            active_lead_queryset(LeadSubmission.objects.select_for_update(of=('self',)).filter(site=site, id__in=record_ids)),
+            actor,
         )
         owner_field = 'assignee'
         table = 'lead_submission'
     elif record_type == 'opportunities':
         queryset = crm_owned_queryset_for_user(
-            Opportunity.objects.select_for_update().filter(site=site, id__in=record_ids),
-            request.user,
+            Opportunity.objects.select_for_update(of=('self',)).filter(site=site, id__in=record_ids),
+            actor,
         )
         owner_field = 'owner_user'
         table = 'crm_opportunity'
     elif record_type == 'tasks':
         queryset = task_queryset_for_user(
-            Task.objects.select_for_update().filter(site=site, id__in=record_ids),
-            request.user,
+            active_task_queryset(Task.objects.select_for_update(of=('self',)).filter(site=site, id__in=record_ids)),
+            actor,
         )
         owner_field = 'owner_user'
         table = 'crm_task'
@@ -1282,14 +1289,14 @@ def bulk_assign(request):
             }
         append_activity(
             site=site,
-            actor=request.user,
+            actor=actor,
             activity_type='assignment',
             subject=f'负责人调整为 {assignee.get_full_name().strip() or assignee.get_username()}',
             metadata={'previous_owner_user_id': before_owner, 'owner_user_id': assignee.id},
             **activity_kwargs,
         )
         record_audit(
-            actor=request.user,
+            actor=actor,
             action='crm_bulk_assigned',
             entity_table=table,
             entity_id=record.id,

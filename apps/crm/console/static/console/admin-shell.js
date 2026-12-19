@@ -2,59 +2,8 @@
     const payloadNode = document.getElementById('page-payload');
     const root = document.getElementById('workspace-root');
     const app = document.getElementById('app');
-    const navToggle = document.getElementById('toggleNav');
-    const mobileNavOpen = document.getElementById('openMobileNav');
-    const mobileNavMask = document.getElementById('mobileNavMask');
-    const mobileNavMedia = window.matchMedia('(max-width: 920px)');
 
     window.lucide?.createIcons({attrs: {'stroke-width': 1.8}});
-
-    function closeMobileNav() {
-        app?.classList.remove('is-mobile-nav-open');
-        mobileNavOpen?.setAttribute('aria-expanded', 'false');
-        if (mobileNavMask) {
-            mobileNavMask.hidden = true;
-        }
-    }
-
-    function updateNavToggle() {
-        if (!navToggle || !app) {
-            return;
-        }
-        if (mobileNavMedia.matches) {
-            navToggle.setAttribute('aria-pressed', 'false');
-            navToggle.setAttribute('aria-label', '关闭主导航');
-            navToggle.setAttribute('title', '关闭主导航');
-            return;
-        }
-        const collapsed = app.classList.contains('is-collapsed');
-        const label = collapsed ? '展开主导航' : '收起主导航';
-        navToggle.setAttribute('aria-pressed', String(collapsed));
-        navToggle.setAttribute('aria-label', label);
-        navToggle.setAttribute('title', label);
-    }
-
-    navToggle?.addEventListener('click', () => {
-        if (mobileNavMedia.matches) {
-            closeMobileNav();
-            return;
-        }
-        app?.classList.toggle('is-collapsed');
-        updateNavToggle();
-    });
-    mobileNavMedia.addEventListener?.('change', updateNavToggle);
-    mobileNavOpen?.addEventListener('click', () => {
-        app?.classList.add('is-mobile-nav-open');
-        mobileNavOpen.setAttribute('aria-expanded', 'true');
-        if (mobileNavMask) {
-            mobileNavMask.hidden = false;
-        }
-    });
-    mobileNavMask?.addEventListener('click', closeMobileNav);
-    document.querySelectorAll('.sidebar .nav-item').forEach((link) => {
-        link.addEventListener('click', closeMobileNav);
-    });
-    updateNavToggle();
 
     if (!payloadNode || !root || !app) {
         return;

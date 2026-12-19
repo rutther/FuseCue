@@ -83,6 +83,8 @@ def _errors(form):
 def _error_response(exc, *, status=400):
     if isinstance(exc, TaskIdempotencyConflict):
         status = 409
+    if getattr(exc, 'workflow_code', '') == 'task_terminal_conflict':
+        status = 409
     if isinstance(exc, TaskOptimisticLockError):
         return JsonResponse({
             'ok': False,
@@ -139,6 +141,31 @@ def _locked_task_authorizer(*, site, user):
         ).exists():
             raise Http404('当前数据范围中没有这条任务。')
         require_sales(user, SalesCapability.WRITE, record=task)
+    return authorize
+
+
+def _locked_task_target_authorizer(*, site, user):
+    target_types = {
+        LeadSubmission: 'lead',
+        Company: 'company',
+        Contact: 'contact',
+        Opportunity: 'opportunity',
+    }
+
+    def authorize(target):
+        target_type = next(
+            (value for model, value in target_types.items() if isinstance(target, model)),
+            None,
+        )
+        if target_type is None:
+            raise Http404('销售关联对象无效。')
+        _scoped_target(
+            site=site,
+            user=user,
+            target_type=target_type,
+            target_id=target.pk,
+        )
+
     return authorize
 
 
@@ -334,6 +361,9 @@ def task_create_v2(request):
             priority=form.cleaned_data['priority'],
             due_at=form.cleaned_data['due_at'],
             idempotency_token=form.cleaned_data['idempotency_token'],
+            locked_target_authorizer=_locked_task_target_authorizer(
+                site=site, user=request.user
+            ),
             request=request,
             **{key: value for key, value in target.items() if key != 'team'},
         )
@@ -508,6 +538,7 @@ def task_complete_v2(request, task_id: int):
         return _error_response(exc)
     return JsonResponse({
         'ok': True, 'task_id': task.pk, 'changed': result.changed,
+        'replayed': result.replayed,
         'status': result.task.status, 'version': task_version_token(result.task.updated_at),
         'next_task_id': getattr(result.next_task, 'pk', None),
     })
@@ -533,7 +564,7 @@ def task_cancel_v2(request, task_id: int):
         )
     except TaskWorkflowError as exc:
         return _error_response(exc)
-    return JsonResponse({'ok': True, 'task_id': task.pk, 'changed': result.changed, 'status': result.task.status, 'version': task_version_token(result.task.updated_at)})
+    return JsonResponse({'ok': True, 'task_id': task.pk, 'changed': result.changed, 'replayed': result.replayed, 'status': result.task.status, 'version': task_version_token(result.task.updated_at)})
 
 
 @login_required

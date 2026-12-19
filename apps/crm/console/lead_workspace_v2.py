@@ -1041,6 +1041,7 @@ def _lead_detail(lead: LeadSubmission, *, now, reminder_delta) -> dict:
         'sla': _sla_meta(lead, now=now, reminder_delta=reminder_delta),
         'next_step': _next_step_meta(lead),
         'follow_up_notes': lead.follow_up_notes,
+        'extension_fields': _lead_extension_fields(lead),
         'qualification': {
             'score': int(lead.qualification_score or 0),
             'notes': lead.qualification_notes or '暂无资格判断说明',
@@ -1462,3 +1463,51 @@ def _positive_int(value, default: int) -> int:
     except (TypeError, ValueError):
         return default
     return result if result > 0 else default
+
+
+def _lead_extension_fields(lead: LeadSubmission) -> list[dict[str, str]]:
+    payload = lead.payload_json if isinstance(lead.payload_json, dict) else {}
+    config = lead.config_json if isinstance(lead.config_json, dict) else {}
+    snapshot = config.get('form_schema_snapshot')
+    snapshot_fields = snapshot.get('fields') if isinstance(snapshot, dict) else None
+    if not isinstance(snapshot_fields, list):
+        snapshot_fields = []
+
+    excluded = frozenset({'full_name','company','country','message','phone','email','inquiry_type','product_category','container_package','capacity','timeline','project_condition','site_language','business_line','application_context'})
+    items: list[dict[str, str]] = []
+    consumed: set[str] = set()
+    for field in snapshot_fields:
+        if not isinstance(field, dict):
+            continue
+        name = str(field.get('name') or '').strip()
+        if not name or name in consumed or name in excluded or name not in payload:
+            continue
+        consumed.add(name)
+        raw_value = payload.get(name)
+        display_value = _display_value(raw_value)
+        if str(field.get('type') or '') == 'select':
+            option_labels = {
+                option['value']: option['label']
+                for option in (field.get('options') if isinstance(field.get('options'), list) else [])
+                if isinstance(option, dict) and isinstance(option.get('value'), str) and isinstance(option.get('label'), str)
+            }
+            display_value = option_labels.get(str(raw_value), display_value)
+        items.append({
+            'name': name,
+            'label': str(field.get('label') or name).strip() or name,
+            'value': display_value,
+        })
+
+    # Old submissions may predate schema snapshots. Preserve any non-legacy
+    # scalar extension instead of hiding it merely because the current form was
+    # later edited or deleted.
+    for name, value in payload.items():
+        key = str(name)
+        if key in consumed or key in excluded or isinstance(value, (dict, list)):
+            continue
+        items.append({
+            'name': key,
+            'label': key.replace('_', ' ').strip() or key,
+            'value': _display_value(value),
+        })
+    return items

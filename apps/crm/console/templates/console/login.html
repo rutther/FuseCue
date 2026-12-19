@@ -4,20 +4,19 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>登录 · {{ console_brand.browser_title }}</title>
-    <link rel="icon" type="image/svg+xml" href="{% static 'console/fuseq-icon.svg' %}">
+    <title>登录 - {{ console_brand.browser_title|default:'FuseCue 后台' }}</title>
     <link rel="stylesheet" href="{% static 'console/admin-auth.css' %}?v=20260830b">
-<link rel="stylesheet" href="{% static 'console/vorntek-brand.css' %}">
+    <link rel="icon" type="image/svg+xml" href="{% static 'console/fuseq-icon.svg' %}">
 </head>
 <body class="auth-body">
     <main class="auth-shell">
         <section class="auth-panel">
             <div class="auth-login">
-                <a class="auth-brand" href="/" aria-label="返回 {{ brand_name }} 官网">
-                    <img src="{{ console_brand.logo_url }}" alt="">
+                <a class="auth-brand" href="{{ console_brand.home_url|default:'/admin/workbench/' }}" aria-label="{{ console_brand.name|default:'FuseCue' }} 后台首页">
+                    <img src="{% if console_brand.logo_url %}{{ console_brand.logo_url }}{% else %}{% static 'console/fuseq-icon.svg' %}{% endif %}" alt="">
                     <span class="auth-brand-copy">
-                        <strong>{{ brand_name }}</strong>
-                        <span>{{ console_brand.subtitle }}</span>
+                        <strong>{{ console_brand.name|default:'FuseCue' }}</strong>
+                        <span>{{ console_brand.subtitle|default:'获客与销售运营' }}</span>
                     </span>
                 </a>
                 <header class="auth-header">

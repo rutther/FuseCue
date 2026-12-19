@@ -2114,8 +2114,8 @@ def system_branding(request):
 
 @login_required
 def smtp_settings(request):
-    from leads.rule_models import rules_own_site
     site, locale = default_site_locale(requested_locale_code(request))
+    from leads.rule_models import rules_own_site
     if site and rules_own_site(site.pk):
         from .lead_rule_workspace import workspace
         return workspace(request, site, locale)
@@ -2153,6 +2153,8 @@ def smtp_settings(request):
                 )
         except ValueError as exc:
             form.add_error(None, str(exc))
+        except DatabaseError:
+            form.add_error(None, 'SMTP 配置操作未完成，原配置已保留。请检查数据库状态后重试。')
         else:
             if form.cleaned_data.get('clear_stored_config'):
                 messages.success(request, '后台 SMTP 配置已删除，系统将重新读取环境变量配置。')
@@ -2200,6 +2202,7 @@ def smtp_settings(request):
             'hide_toolrows': True,
             'hide_topbar_center': True,
             'smtp_settings_form': form,
+            'stylesheet_version': '20261015-smtp-recovery-1',
             'smtp_delivery': delivery,
             'smtp_source_label': source_label,
             'smtp_password_last4': smtp_password_last4(),

@@ -1,7 +1,7 @@
 {% extends 'console/v2/base.html' %}
 {% load static %}
 
-{% block title %}任务 · {{ brand_name }} 后台{% endblock %}
+{% block title %}任务 · {{ console_brand.browser_title|default:'FuseCue 后台' }}{% endblock %}
 {% block body_class %}nc-tasks-page{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'console/v2/tasks.css' %}?v=20260831-1">{% endblock %}
 {% block breadcrumb %}<span>销售</span><i data-lucide="chevron-right" aria-hidden="true"></i><strong>任务</strong>{% endblock %}
@@ -80,7 +80,7 @@
                 <div class="alert alert-danger" role="alert" data-nc-form-error hidden></div>
                 <div class="row g-3">
                     <div class="col-12 col-md-4"><label class="form-label" for="task-create-target-type">关联对象类型</label><select class="form-select" id="task-create-target-type" name="target_type"><option value="opportunity">销售机会</option><option value="company">企业</option><option value="contact">联系人</option><option value="lead">线索</option></select></div>
-                    <div class="col-12 col-md-8"><label class="form-label" for="task-create-target-search">搜索关联对象</label><div class="input-icon"><span class="input-icon-addon"><i data-lucide="search" aria-hidden="true"></i></span><input class="form-control" id="task-create-target-search" autocomplete="off" placeholder="至少输入 2 个字符" data-nc-target-search></div><div class="form-hint">搜索只在你当前有权访问的销售范围内执行，最多返回 20 条。</div></div>
+                    <div class="col-12 col-md-8"><label class="form-label" for="task-create-target-search">搜索关联对象</label><div class="input-icon"><span class="input-icon-addon"><i data-lucide="search" aria-hidden="true"></i></span><input class="form-control" id="task-create-target-search" autocomplete="off" placeholder="至少输入 2 个字符" data-nc-target-search data-error-control-for="target_id"></div><div class="form-hint">搜索只在你当前有权访问的销售范围内执行，最多返回 20 条。</div></div>
                     <div class="col-12"><div class="nc-task-target-results" data-nc-target-results role="listbox" aria-label="关联对象搜索结果"><p class="text-secondary mb-0">输入关键词后选择一个关联对象。</p></div><div class="invalid-feedback d-block" data-error-for="target_id"></div></div>
                     <div class="col-12"><label class="form-label" for="task-create-title-input">任务标题</label><input class="form-control" id="task-create-title-input" name="title" maxlength="240" required><div class="invalid-feedback" data-error-for="title"></div></div>
                     <div class="col-12"><label class="form-label" for="task-create-description-input">说明</label><textarea class="form-control" id="task-create-description-input" name="description" rows="3" maxlength="4000"></textarea><div class="invalid-feedback" data-error-for="description"></div></div>
@@ -98,4 +98,4 @@
 {% endif %}
 {% endblock %}
 
-{% block extra_scripts %}<script src="{% static 'console/v2/tasks.js' %}?v=20260831-2"></script>{% endblock %}
+{% block extra_scripts %}<script src="{% static 'console/v2/tasks.js' %}?v=20261015-1"></script>{% endblock %}

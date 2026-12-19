@@ -130,10 +130,40 @@ def capability_scope_for_roles(
     return result
 
 
+def capability_scopes_for_roles(
+    roles: Iterable[str],
+    capability: SalesCapability | str,
+) -> frozenset[DataScope]:
+    """Return the union of independently granted record scopes.
+
+    OWN and TEAM are not subsets of one another: a manager can own records in
+    a different team from the teams they manage.  ALL subsumes both; NONE is
+    represented by an empty set.
+    """
+
+    capability_key = _capability(capability)
+    if capability_key is None:
+        return frozenset()
+    scopes = {
+        ROLE_CAPABILITY_SCOPES.get(role, {}).get(capability_key, DataScope.NONE)
+        for role in roles
+    }
+    scopes.discard(DataScope.NONE)
+    if DataScope.ALL in scopes:
+        return frozenset({DataScope.ALL})
+    return frozenset(scopes)
+
+
 def sales_capability_scope(user, capability: SalesCapability | str) -> DataScope:
     """Resolve a user's data scope for one sales capability."""
 
     return capability_scope_for_roles(user_role_keys(user), capability)
+
+
+def sales_capability_scopes(user, capability: SalesCapability | str) -> frozenset[DataScope]:
+    """Resolve every independently granted scope for one capability."""
+
+    return capability_scopes_for_roles(user_role_keys(user), capability)
 
 
 def _value(record: Any, field_name: str) -> Any:
@@ -184,8 +214,8 @@ def can_sales(
     scope.  Otherwise manager team IDs are resolved from ``SalesTeamMember``.
     """
 
-    scope = sales_capability_scope(user, capability)
-    if scope is DataScope.NONE:
+    scopes = sales_capability_scopes(user, capability)
+    if not scopes:
         return False
 
     scope_target_supplied = (
@@ -193,7 +223,7 @@ def can_sales(
     )
     if not scope_target_supplied:
         return True
-    if scope is DataScope.ALL:
+    if DataScope.ALL in scopes:
         return True
 
     if record is not None:
@@ -202,21 +232,26 @@ def can_sales(
         if team_id is _UNSET:
             team_id = _record_team_id(record)
 
-    if scope is DataScope.OWN:
-        user_id = getattr(user, 'pk', getattr(user, 'id', None))
-        return owner_id is not _UNSET and owner_id is not None and owner_id == user_id
-
-    if scope is DataScope.TEAM:
+    user_id = getattr(user, 'pk', getattr(user, 'id', None))
+    own_allowed = (
+        DataScope.OWN in scopes
+        and owner_id is not _UNSET
+        and owner_id is not None
+        and owner_id == user_id
+    )
+    team_allowed = False
+    if DataScope.TEAM in scopes:
         if team_id is _UNSET or team_id is None:
-            return False
-        allowed_team_ids = (
-            set(managed_team_ids)
-            if managed_team_ids is not None
-            else _managed_team_ids_for_user(user)
-        )
-        return team_id in allowed_team_ids
+            team_allowed = False
+        else:
+            allowed_team_ids = (
+                set(managed_team_ids)
+                if managed_team_ids is not None
+                else _managed_team_ids_for_user(user)
+            )
+            team_allowed = team_id in allowed_team_ids
 
-    return False
+    return own_allowed or team_allowed
 
 
 def require_sales(

@@ -1,11 +1,11 @@
 {% extends 'console/v2/base.html' %}
 {% load static %}
 
-{% block title %}WhatsApp 会话 · {{ brand_name }}{% endblock %}
+{% block title %}WhatsApp 会话 · {{ console_brand.browser_title|default:'FuseCue 后台' }}{% endblock %}
 {% block body_class %}nc-wa-page{% endblock %}
 
 {% block extra_head %}
-    <link rel="stylesheet" href="{% static 'console/v2/whatsapp.css' %}?v=20260901-2">
+    <link rel="stylesheet" href="{% static 'console/v2/whatsapp.css' %}?v=20261115-d5-entry">
 {% endblock %}
 
 {% block breadcrumb %}
@@ -19,11 +19,12 @@
 {% endblock %}
 
 {% block extra_scripts %}
-    <script src="{% static 'console/v2/whatsapp.js' %}?v=20260901-2"></script>
+    <script src="{% static 'console/v2/whatsapp.js' %}?v=20261017-1"></script>
 {% endblock %}
 
 {% block content %}
 <div class="nc-wa-workspace" data-nc-wa-workspace {% if workspace.selected %}data-conversation-id="{{ workspace.selected.record.id }}" data-read-url="{{ workspace.selected.urls.read }}" data-can-write="{{ workspace.selected.can_write|yesno:'true,false' }}"{% endif %}>
+    {% include 'console/v2/partials/whatsapp_legacy_notice.html' %}
     <aside class="nc-wa-inbox" aria-label="WhatsApp 会话列表">
         <header class="nc-wa-inbox-header">
             <div>
@@ -83,6 +84,7 @@
     <section class="nc-wa-thread" aria-label="当前会话">
         {% if workspace.selected %}
             <header class="nc-wa-thread-header">
+                <a class="nc-wa-mobile-back" href="{% url 'console:whatsapp_workspace_v2' %}?list=1" data-wa-mobile-back aria-label="返回会话列表"><i data-lucide="arrow-left" aria-hidden="true"></i></a>
                 <div class="nc-wa-contact-heading">
                     <span class="nc-wa-thread-avatar" aria-hidden="true">{{ workspace.selected.record.display_name|default:workspace.selected.record.external_contact_id|slice:":1"|upper }}</span>
                     <span><strong>{{ workspace.selected.record.display_name|default:workspace.selected.record.external_contact_id }}</strong><small><i data-lucide="message-circle" aria-hidden="true"></i> +{{ workspace.selected.record.external_contact_id }}</small></span>
@@ -206,9 +208,9 @@
                             <p>合格商机必填，已有信息会自动预填</p>
                             <div class="nc-wa-disposition-grid">
                                 <label><span>公司 *</span><input name="company" maxlength="500" value="{{ lead.company }}" data-wa-required-field></label>
-                                <label><span>需求类别 *</span><input name="product_category" maxlength="500" value="{{ requirements.product_category }}" placeholder="如：项目咨询或服务协作" data-wa-required-field></label>
-                                <label><span>项目参数 *</span><input name="capacity" maxlength="500" value="{{ requirements.capacity }}" placeholder="如：覆盖 3 个团队" data-wa-required-field></label>
-                                <label><span>计划时间 *</span><input name="purchase_timeline" maxlength="500" value="{{ requirements.purchase_timeline }}" placeholder="如：3 个月内" data-wa-required-field></label>
+                                <label><span>产品 *</span><input name="product_category" maxlength="500" value="{{ requirements.product_category }}" placeholder="如：饮料灌装线" data-wa-required-field></label>
+                                <label><span>目标产能 *</span><input name="capacity" maxlength="500" value="{{ requirements.capacity }}" placeholder="如：18,000 瓶/时" data-wa-required-field></label>
+                                <label><span>采购时间 *</span><input name="purchase_timeline" maxlength="500" value="{{ requirements.purchase_timeline }}" placeholder="如：3 个月内" data-wa-required-field></label>
                                 <label><span>国家/地区 *</span><input name="country" maxlength="500" value="{{ lead.country }}" data-wa-required-field></label>
                                 <label><span>包装规格 *</span><input name="packaging_format" maxlength="500" value="{{ requirements.packaging_format }}" placeholder="瓶型/容量" data-wa-required-field></label>
                                 <label><span>项目类型 *</span><input name="project_type" maxlength="500" value="{{ requirements.project_type }}" placeholder="新线/改造" data-wa-required-field></label>

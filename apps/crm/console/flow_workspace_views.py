@@ -12,8 +12,8 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.http import require_GET, require_http_methods
 
 from marketing.models import MarketingLoop, MarketingProvider
-from .flow_relations import collection_relations
 from .access import MARKETING_ROLES, SYSTEM_ROLES, user_has_any_role
+from .flow_relations import collection_relations
 from .flow_workspace_schema import TEMPLATE, definitions
 from .flow_workspace_service import FlowConflict, create_flow, lookup, mutate_flow, serialize
 from .marketing_guided_loop_views import _context
@@ -37,7 +37,7 @@ def flow_workspace(request):
     site, locale = _scope(request)
     return render(request, 'console/v2/pages/flow_workspace.html', {
         **_context(request,site=site,locale=locale),
-        'resource_navigation':True,
+
         'flow_bootstrap': {'mode':'crm','apiUrl':reverse('console:flow_workspace_collection'),
                            'csrfToken':get_token(request)},
     })
@@ -51,7 +51,7 @@ def marketing_plans(request):
     return render(request, 'console/v2/pages/flow_workspace.html', {
         **_context(request,site=site,locale=locale),
         'nav_items':build_navigation('marketing_plans', request.user),
-        'plan_workspace':True, 'resource_navigation':True,
+        'plan_workspace':True,
         'flow_bootstrap':{'mode':'crm', 'surface':'plans',
             'apiUrl':reverse('console:flow_workspace_collection'), 'csrfToken':get_token(request)},
     })

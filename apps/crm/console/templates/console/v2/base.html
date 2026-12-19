@@ -5,25 +5,24 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="color-scheme" content="light">
-    <title>{% block title %}{{ console_brand.browser_title }}{% endblock %}</title>
-    <link rel="icon" type="image/svg+xml" href="{% static 'console/fuseq-icon.svg' %}">
+    <title>{% block title %}{{ console_brand.browser_title|default:'FuseCue 后台' }}{% endblock %}</title>
     <link rel="stylesheet" href="{% static 'console/vendor/tabler/1.4.0/tabler.min.css' %}">
-    <link rel="stylesheet" href="{% static 'console/v2/vorntek-theme.css' %}?v=20261016">
-    <link rel="stylesheet" href="{% static 'console/v2/vorntek-v2.css' %}?v=20261016">
-    <link rel="stylesheet" href="{% static 'console/primary-navigation.css' %}?v=20261020-unified1">
-    {% if resource_navigation %}<link rel="stylesheet" href="{% static 'console/resource-navigation.css' %}?v=20261016">{% endif %}
+    <link rel="stylesheet" href="{% static 'console/v2/vorntek-theme.css' %}?v=20260919-3">
+    <link rel="stylesheet" href="{% static 'console/v2/vorntek-v2.css' %}?v=20261020-unified2">
+    <link rel="stylesheet" href="{% static 'console/primary-navigation.css' %}?v=20261020-unified2">
+    <link rel="stylesheet" href="{% static 'console/resource-navigation.css' %}?v=20261129-shell">
+    <link rel="stylesheet" href="{% static 'console/session-tools.css' %}?v=20261115-pc1">
     {% block extra_head %}{% endblock %}
-<link rel="stylesheet" href="{% static 'console/vorntek-brand.css' %}">
+    <link rel="icon" type="image/svg+xml" href="{% static 'console/fuseq-icon.svg' %}">
 </head>
-<body class="nc-body {% if resource_navigation %}nc-resource-navigation{% endif %} {% block body_class %}{% endblock %}">
+<body class="nc-body nc-resource-navigation {% block body_class %}{% endblock %}">
     <a class="nc-skip-link" href="#main-content">跳到主要内容</a>
     <div class="nc-shell">
-        {% block primary_navigation %}{% include 'console/_primary_navigation.html' %}{% endblock %}
-        {% if resource_navigation %}<button class="nc-resource-backdrop" type="button" data-resource-nav-backdrop aria-label="关闭主导航遮罩" tabindex="-1" hidden></button>{% endif %}
+        {% include 'console/_primary_navigation.html' %}
 
         <div class="nc-app">
             <header class="nc-topbar">
-                {% if resource_navigation %}<button class="nc-resource-open" type="button" data-resource-nav-open aria-controls="nc-primary-sidebar" aria-expanded="false" aria-label="打开主导航"><i data-lucide="menu" aria-hidden="true"></i></button>{% endif %}
+                {% include "console/_primary_navigation_open.html" %}
                 <div class="nc-breadcrumb" aria-label="面包屑">
                     {% block breadcrumb %}<strong>后台</strong>{% endblock %}
                 </div>
@@ -40,24 +39,7 @@
                             </div>
                         </div>
                     {% endif %}
-                    <a class="nc-icon-button" href="{{ preview_site_url }}" target="_blank" rel="noopener" aria-label="查看网站" title="查看网站">
-                        <i data-lucide="external-link" aria-hidden="true"></i>
-                    </a>
-                    <div class="nc-account">
-                        <span class="nc-account-copy"><strong>{{ request.user.get_username }}</strong><small>{{ console_role_label }}</small></span>
-                        <div class="dropdown">
-                            <button class="nc-avatar" type="button" data-bs-toggle="dropdown" aria-expanded="false" aria-label="打开账户菜单">
-                                {{ request.user.get_username|slice:":1"|upper }}
-                            </button>
-                            <div class="dropdown-menu dropdown-menu-end">
-                                <div class="dropdown-header">{{ request.user.get_username }}</div>
-                                <form action="{% url 'logout' %}" method="post" data-nc-logout-form>
-                                    {% csrf_token %}
-                                    <button class="dropdown-item" type="submit">退出登录</button>
-                                </form>
-                            </div>
-                        </div>
-                    </div>
+                    {% include 'console/_session_tools.html' %}
                 </div>
             </header>
 
@@ -81,9 +63,11 @@
     <div class="nc-live-region" data-nc-live role="status" aria-live="polite" aria-atomic="true"></div>
     <script src="{% static 'console/vendor/tabler/1.4.0/tabler.min.js' %}"></script>
     <script src="{% static 'console/lucide.min.js' %}"></script>
-    <script src="{% static 'console/v2/shell.js' %}?v=20261020-unified2"></script>
     <script src="{% static 'console/primary-navigation.js' %}?v=20261020-unified1"></script>
-    {% if resource_navigation %}<script src="{% static 'console/resource-navigation.js' %}?v=20261016"></script>{% endif %}
+    <script src="{% static 'console/v2/shell.js' %}?v=20261020-unified2"></script>
+    <script src="{% static 'console/v2/form-errors.js' %}?v=20261017a"></script>
+    <script src="{% static 'console/v2/modal-focus.js' %}?v=20261017a"></script>
+    <script src="{% static 'console/resource-navigation.js' %}?v=20261129-shell"></script>
     {% block extra_scripts %}{% endblock %}
 </body>
 </html>

@@ -1144,8 +1144,8 @@ class LeadViewsV2ContractTests(TestCase):
             },
         )
 
-        self.assertEqual(response.status_code, 400)
-        self.assertIn('不能改写历史结果', response.json()['errors']['__all__'][0])
+        self.assertEqual(response.status_code, 409)
+        self.assertIn('不能改写终态历史', response.json()['errors']['__all__'][0])
         canceled.refresh_from_db()
         self.assertEqual(canceled.status, 'canceled')
         self.assertEqual(canceled.completed_at, canceled_at)
@@ -1186,7 +1186,7 @@ class LeadViewsV2ContractTests(TestCase):
         self.assertEqual(completed.completed_at, completed_at)
         self.assertEqual(completed.outcome, 'Delivered the quotation')
 
-    def test_repeating_the_same_terminal_task_request_is_an_audit_free_noop(self):
+    def test_different_terminal_request_reports_conflict_without_writing(self):
         completed_at = self.now - timedelta(hours=1)
         task = Task.objects.create(
             site=self.site,
@@ -1210,8 +1210,8 @@ class LeadViewsV2ContractTests(TestCase):
             },
         )
 
-        self.assertEqual(response.status_code, 200)
-        self.assertFalse(response.json()['changed'])
+        self.assertEqual(response.status_code, 409)
+        self.assertIn('不能改写终态历史', response.json()['errors']['__all__'][0])
         task.refresh_from_db()
         self.assertEqual(task.completed_at, completed_at)
         self.assertEqual(task.outcome, 'Original immutable outcome')
@@ -1684,14 +1684,18 @@ class LeadViewsV2ContractTests(TestCase):
             '/static/console/v2/vorntek-theme.css',
             '/static/console/v2/vorntek-v2.css',
             '/static/console/primary-navigation.css',
+            '/static/console/resource-navigation.css',
+            '/static/console/session-tools.css',
             '/static/console/v2/lead-workspace.css',
-            '/static/console/vorntek-brand.css',
         ]
         expected_scripts = [
             '/static/console/vendor/tabler/1.4.0/tabler.min.js',
             '/static/console/lucide.min.js',
-            '/static/console/v2/shell.js',
             '/static/console/primary-navigation.js',
+            '/static/console/v2/shell.js',
+            '/static/console/v2/form-errors.js',
+            '/static/console/v2/modal-focus.js',
+            '/static/console/resource-navigation.js',
             '/static/console/v2/leads.js',
         ]
 

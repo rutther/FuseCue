@@ -141,6 +141,8 @@ def _assert_conversation_contactable(conversation: WhatsAppConversation) -> None
         raise WhatsAppPolicyError('会话已关闭；请先重新打开再发送。')
     if conversation.contact_id and conversation.contact.status == 'do_not_contact':
         raise WhatsAppPolicyError('联系人已标记为禁止联系。')
+    if conversation.submission_id and (conversation.submission.config_json or {}).get('privacy_restricted'):
+        raise WhatsAppPolicyError('此线索已限制联系，不能发送 WhatsApp 消息。')
     if conversation.submission_id and conversation.submission.stage == 'spam':
         raise WhatsAppPolicyError('垃圾线索不能发送 WhatsApp 消息。')
 

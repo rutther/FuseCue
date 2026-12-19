@@ -1,6 +1,6 @@
 {% extends 'console/v2/base.html' %}
 {% load static %}
-{% block title %}事件接收核对 · {{ brand_name }}{% endblock %}
+{% block title %}事件接收核对 · {{ console_brand.browser_title|default:'FuseCue 后台' }}{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'console/v2/marketing-review.css' %}">{% endblock %}
 {% block breadcrumb %}<a href="{{ back_url }}">营销</a><i data-lucide="chevron-right" aria-hidden="true"></i><strong>事件接收核对</strong>{% endblock %}
 {% block content %}
