@@ -1,7 +1,7 @@
 {% extends 'console/v2/base.html' %}
 {% load static %}
 
-{% block title %}{{ workspace.record.name }} · 销售机会 · {{ brand_name }}{% endblock %}
+{% block title %}{{ workspace.record.name }} · 销售机会 · {{ console_brand.browser_title|default:'FuseCue 后台' }}{% endblock %}
 
 {% block extra_head %}
     <link rel="stylesheet" href="{% static 'console/v2/opportunities.css' %}?v=20260830-1">

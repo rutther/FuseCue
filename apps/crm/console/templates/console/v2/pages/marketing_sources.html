@@ -1,6 +1,6 @@
 {% extends 'console/v2/base.html' %}
 {% load static %}
-{% block title %}来源分析 · Vorntek{% endblock %}
+{% block title %}来源分析 · {{ console_brand.browser_title|default:'FuseCue 后台' }}{% endblock %}
 {% block breadcrumb %}<span>营销</span><i data-lucide="chevron-right" aria-hidden="true"></i><strong>来源分析</strong>{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'console/integration-registry.css' %}?v=20261008-system-r1"><link rel="stylesheet" href="{% static 'console/marketing-sources.css' %}?v=20261008-system">{% endblock %}
 {% block content %}

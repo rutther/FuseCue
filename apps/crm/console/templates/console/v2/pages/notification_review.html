@@ -1,6 +1,6 @@
 {% extends 'console/v2/base.html' %}
 {% load static %}
-{% block title %}邮件通知核对 · {{ brand_name }}{% endblock %}
+{% block title %}邮件通知核对 · {{ console_brand.browser_title|default:'FuseCue 后台' }}{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'console/v2/notification-review.css' %}?v=20261014-desktop-1">{% endblock %}
 {% block breadcrumb %}<a href="{% url 'console:lead_workspace_v2' %}">销售</a><i data-lucide="chevron-right" aria-hidden="true"></i><strong>邮件通知核对</strong>{% endblock %}
 {% block content %}

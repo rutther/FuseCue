@@ -4,7 +4,7 @@
     {
       "id": 1,
       "code": "header-en",
-      "name": "Vorntek",
+      "name": "FuseCue",
       "locale": "en",
       "region": "header",
       "sortOrder": 0,
@@ -41,7 +41,7 @@
     {
       "id": 2,
       "code": "header-fr",
-      "name": "Vorntek",
+      "name": "FuseCue",
       "locale": "fr",
       "region": "header",
       "sortOrder": 0,
@@ -78,7 +78,7 @@
     {
       "id": 3,
       "code": "header-ar",
-      "name": "Vorntek",
+      "name": "FuseCue",
       "locale": "ar",
       "region": "header",
       "sortOrder": 0,

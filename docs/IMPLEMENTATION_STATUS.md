@@ -8,8 +8,8 @@ the published 0.2.0-rc.8 archives use the branding described below.
 
 ## FuseQ 0.2.0-rc.8 branding
 
-The approved solid-blue vector mark, FUSEQ wordmark and SVG tab icon are included.
-The example company is FUSEQ Automation, a fictional industrial controls integrator.
+The approved solid-blue vector mark, FUSECUE wordmark and SVG tab icon are included.
+The example company is FUSECUE Automation, a fictional industrial controls integrator.
 An isolated local browser fixture loaded the four home routes, initialized the
 inquiry form, signed in and displayed a synthetic lead record. The original
 synthetic fixture did not contact external services.

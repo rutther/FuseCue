@@ -151,7 +151,12 @@ def _apply_filters(queryset, *, request, user) -> tuple[object, dict]:
 def _sla(conversation: WhatsAppConversation, *, now) -> dict:
     config = dict(conversation.integration.config_json or {})
     minutes = max(int(config.get('reply_sla_minutes') or 120), 15)
-    if conversation.unread_count <= 0 or not conversation.last_inbound_at:
+    if not conversation.last_inbound_at:
+        return {'label': '已响应', 'tone': 'muted', 'overdue': False}
+    if (
+        conversation.last_outbound_at
+        and conversation.last_outbound_at >= conversation.last_inbound_at
+    ):
         return {'label': '已响应', 'tone': 'muted', 'overdue': False}
     due_at = conversation.last_inbound_at + timedelta(minutes=minutes)
     if due_at <= now:

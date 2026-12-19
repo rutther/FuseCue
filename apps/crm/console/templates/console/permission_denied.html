@@ -1,0 +1,49 @@
+{% load static %}
+<!doctype html>
+<html lang="zh-CN">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>访问受限 - {{ console_brand.browser_title|default:'FuseCue 后台' }}</title>
+    <link rel="stylesheet" href="{% static 'console/admin-auth.css' %}?v=20260830b">
+    <link rel="icon" type="image/svg+xml" href="{% static 'console/fuseq-icon.svg' %}">
+</head>
+<body class="auth-body">
+    <main class="auth-shell">
+        <section class="auth-panel">
+            <div class="auth-login">
+                <header class="auth-header">
+                    <span class="auth-kicker">内部工作台</span>
+                    {% if authenticated and not has_console_role %}
+                        <h1>账号尚未配置后台角色</h1>
+                        <p>当前已登录账号 <strong>{{ account_name }}</strong>，但没有可用的后台角色。请联系系统管理员分配角色；权限配置完成后可重新检查。</p>
+                    {% else %}
+                        <h1>当前账号不能访问此页面</h1>
+                        <p>这次请求已被安全拒绝。系统不会在此列出你未获授权的模块或数据，请返回可用工作区或联系系统管理员。</p>
+                    {% endif %}
+                </header>
+
+                <div class="auth-form">
+                    {% if authenticated %}
+                        {% if has_console_role %}
+                            <a class="auth-submit" href="{% url 'console:home' %}">返回后台首页</a>
+                        {% else %}
+                            <a class="auth-submit" href="{{ request.path }}">重新检查权限</a>
+                        {% endif %}
+                        <form action="{% url 'logout' %}" method="post">
+                            {% csrf_token %}
+                            <button type="submit" class="auth-submit">退出并重新登录</button>
+                        </form>
+                    {% else %}
+                        <a class="auth-submit" href="{% url 'login' %}">返回登录</a>
+                    {% endif %}
+                </div>
+
+                <footer class="auth-footer">
+                    <span>如角色刚刚调整，请重新检查；仍受限时联系系统管理员。</span>
+                </footer>
+            </div>
+        </section>
+    </main>
+</body>
+</html>

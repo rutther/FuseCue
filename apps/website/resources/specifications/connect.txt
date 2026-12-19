@@ -1,4 +1,4 @@
-VORNTEK
+FUSECUE
 Connect data acquisition unit / Connect 数据采集单元
 
 Concept cabinet W × D × H / 设计柜体 宽×深×高: 600 × 400 × 1200 mm

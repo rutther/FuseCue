@@ -141,9 +141,9 @@ class VorntekWebsiteTests(unittest.TestCase):
                 self.assertEqual(len(parser.ids), len(set(parser.ids)))
                 for old in ('Legacy Sample Co', 'legacy.example.invalid', 'bottles/hour'):
                     self.assertNotIn(old.lower(), source.lower())
-                self.assertIn('FUSEQ', source)
+                self.assertIn('FUSECUE', source)
                 self.assertIn('fuseq-icon.svg', source)
-                self.assertIn('fuseq-logo.svg', source)
+                self.assertIn('fusecue-logo.png', source)
                 for ref in parser.refs:
                     parts = urlsplit(ref)
                     self.assertFalse(parts.netloc, ref)
@@ -163,7 +163,7 @@ class VorntekWebsiteTests(unittest.TestCase):
     def test_published_visuals_match_neutral_sources_and_preserve_logo(self):
         originals = ROOT/'docs/vorntekDemo/assets'
         expected = {name: hashlib.sha256((originals/name).read_bytes()).hexdigest() for name in
-            ('fuseq-icon.svg','fuseq-logo.svg','example-conversation.svg','example-process.svg','example-collaboration.svg')}
+            ('fuseq-icon.svg','fusecue-logo.png','example-conversation.svg','example-process.svg','example-collaboration.svg')}
         for name,checksum in expected.items():
             self.assertEqual(hashlib.sha256((SITE/'assets/vorntek'/name).read_bytes()).hexdigest(),checksum)
         catalog=json.loads((ROOT/'docs/vorntekDemo/catalog.json').read_text(encoding='utf-8'))

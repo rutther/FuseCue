@@ -15,7 +15,7 @@ const built=await build({entryPoints:['src/App.jsx'],bundle:true,write:false,pla
 const output={exports:{}};new Function('require','module','exports',built.outputFiles[0].text)(createRequire(import.meta.url),output,output.exports);
 const scope={landingPaths:['/'],leadPaths:['/contact/'],formId:1,consentRequired:true};
 const fixture=id=>({id,name:`本地实例${id}`,code:id,provider:'meta',preset:'website',environment:'test',version:1,revision:1,configs:{dataset:{externalId:'900001'},server:{event:'Lead',dedup:true}},drafts:{},positions:{},sources:[],history:[],taskKeys:['dataset','website','pixel','form','crm','server','ad'],runtime:{state:'not_applied',activeRevision:null,integrationId:1}});
-const runtime=(status,version)=>({version,flowVersion:1,configHash:'synthetic',runtimeState:status,configState:'saved',canOperate:true,blockingChecks:[],forms:[{id:1,name:'合成表单'}],draft:scope,integration:{id:1,pixelId:'900001',environment:'test',enabled:true,editUrl:'/local/'},activeRevision:status==='not_applied'?null:{key:'synthetic-revision',scope},history:[],sharedFlows:[],preservedPixelIds:[],overlaps:[],dependencies:[]});
+const runtime=(status,version)=>({version,flowVersion:1,configHash:'synthetic',queueImpact:{total:3,canContinue:1,needsReview:1,blocked:1,sharedActive:0},runtimeState:status,configState:'saved',canOperate:true,blockingChecks:[],forms:[{id:1,name:'合成表单'}],draft:scope,integration:{id:1,pixelId:'900001',environment:'test',enabled:true,editUrl:'/local/'},activeRevision:status==='not_applied'?null:{key:'synthetic-revision',scope},history:[],sharedFlows:[],preservedPixelIds:[],overlaps:[],dependencies:[]});
 const button=name=>[...document.querySelectorAll('button')].find(el=>el.textContent===name);
 const badge=()=>document.querySelector('.guide-runtime-badge').textContent;
 
@@ -29,8 +29,9 @@ test('accepted runtime apply pause and resume update the instance heading withou
  try{
   await act(async()=>root.render(React.createElement(output.exports.App,{crm:true,initialData:{loops:[fixture('A'),fixture('B')]},api})));
   assert.equal(badge(),'尚未应用');
-  for(const [action,confirm,want] of [['应用方案','确认应用','运行版本已应用'],['暂停方案','确认暂停','方案已暂停'],['恢复方案','确认应用','运行版本已应用']]){
+  for(const [action,confirm,want] of [['应用方案','确认应用','运行版本已应用'],['暂停方案','确认暂停','方案已暂停'],['恢复方案','确认恢复','运行版本已应用']]){
    const before=badge();await act(async()=>button(action).click());assert.equal(badge(),before,'opening a confirmation must not invent a new state');
+   if(action==='恢复方案') assert.match(document.body.textContent,/原队列 · 3 条待发事件/);
    await act(async()=>button(confirm).click());assert.equal(badge(),want);
   }
   assert.deepEqual(calls,[{id:'A',action:'apply',expectedVersion:1},{id:'A',action:'pause',expectedVersion:2},{id:'A',action:'resume',expectedVersion:3}]);

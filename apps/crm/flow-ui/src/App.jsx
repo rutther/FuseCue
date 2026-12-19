@@ -300,9 +300,9 @@ export function App({ crm = false, initialData = null, api = null, surface = 'gu
             go("/loops");
           }}
         >
-          <img src="/static/console/vorntekLogo.png" alt="" />
+          <img src="/static/console/fuseq-icon.svg" alt="" />
           <span>
-            <strong>Vorntek</strong>
+            <strong>FuseCue</strong>
             <small>获客与销售运营</small>
           </span>
         </a>
@@ -333,9 +333,9 @@ export function App({ crm = false, initialData = null, api = null, surface = 'gu
           </button>
         </nav>
         <div className="workspace-label">
-          <span className="avatar">V</span>
+          <span className="avatar">F</span>
           <div>
-            Vorntek<small>营销工作空间</small>
+            FuseCue<small>营销工作空间</small>
           </div>
         </div>
       </aside>}

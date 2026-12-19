@@ -12,6 +12,8 @@ from django.db.models import Count, F, OuterRef, Q, Subquery, Sum
 from django.urls import reverse
 from django.utils import timezone
 
+from leads.crm_services import ACTIONABLE_TASK_STATUSES
+
 from leads.crm_relationships import (
     all_linked_targets_in_scope_q,
     linked_targets_match_record_site_q,
@@ -326,7 +328,7 @@ def _record_owner_choices(*, site, user, record) -> list[dict[str, object]]:
 def _company_row(item: Company, *, filters: AccountListFilters) -> dict[str, object]:
     latest = getattr(item, 'latest_visible_activity_at', None)
     opportunity_query = {
-        'q': item.name, 'sort': 'attention', 'page': 1, 'page_size': 25, 'view': 'list',
+        'company': item.pk, 'sort': 'attention', 'page': 1, 'page_size': 25, 'view': 'list',
     }
     return {
         'id': item.pk,
@@ -361,7 +363,7 @@ def _contact_channels(item: Contact) -> list[dict[str, str]]:
 def _contact_row(item: Contact, *, filters: AccountListFilters) -> dict[str, object]:
     latest = getattr(item, 'latest_visible_activity_at', None)
     opportunity_query = {
-        'q': item.full_name, 'sort': 'attention', 'page': 1, 'page_size': 25, 'view': 'list',
+        'contact': item.pk, 'sort': 'attention', 'page': 1, 'page_size': 25, 'view': 'list',
     }
     return {
         'id': item.pk,
@@ -786,11 +788,10 @@ def build_company_detail_workspace_v2(*, request, site, company_id: int) -> dict
         _activity_scope(site=site, user=user).filter(company=company)
         .select_related('actor_user').order_by('-occurred_at', '-id')[:50]
     )
-    tasks = list(
-        task_queryset_for_user(
-            Task.objects.filter(site=site, company=company).select_related('owner_user'), user
-        ).order_by('-updated_at', '-id')[:50]
+    task_scope = task_queryset_for_user(
+        Task.objects.filter(site=site, company=company).select_related('owner_user'), user
     )
+    tasks = list(task_scope.order_by('-updated_at', '-id')[:50])
     attachments = list(
         _attachment_queryset_for_user(site=site, user=user)
         .filter(company=company, status='active').select_related('uploaded_by_user')
@@ -804,7 +805,10 @@ def build_company_detail_workspace_v2(*, request, site, company_id: int) -> dict
             ).values('id'),
         ).select_related('submission').order_by('-converted_at', '-id')[:50]
     )
-    next_task = min((item.due_at for item in tasks if item.status == 'open'), default=None)
+    next_task = (
+        task_scope.filter(status__in=ACTIONABLE_TASK_STATUSES)
+        .order_by('due_at', 'id').values_list('due_at', flat=True).first()
+    )
     latest_activity = max((item.occurred_at for item in activities), default=None)
     opportunity_context = {'sort': 'attention', 'page': 1, 'page_size': 25, 'view': 'list'}
     return {

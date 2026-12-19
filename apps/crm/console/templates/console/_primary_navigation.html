@@ -1,13 +1,11 @@
 {% load static %}
 <aside class="nc-sidebar" aria-label="后台主导航" id="nc-primary-sidebar">
-    {% if resource_navigation %}
-        <button class="nc-resource-close" type="button" data-resource-nav-close aria-label="关闭主导航">
-            <i data-lucide="x" aria-hidden="true"></i>
-        </button>
-    {% endif %}
-    <a class="nc-brand" href="{{ console_brand.home_url|default:'/admin/workbench/' }}" aria-label="{{ brand_name }} 后台首页">
-        <img src="{{ console_brand.logo_url }}" alt="" width="34" height="34">
-        <span><strong>{{ brand_name }}</strong><small>{{ console_brand.subtitle }}</small></span>
+    <button class="nc-resource-close" type="button" data-resource-nav-close aria-label="关闭主导航">
+        <i data-lucide="x" aria-hidden="true"></i>
+    </button>
+    <a class="nc-brand" href="{{ console_brand.home_url|default:'/admin/workbench/' }}" aria-label="{{ console_brand.name|default:'FuseCue' }} 后台首页">
+        <img src="{% if console_brand.logo_url %}{{ console_brand.logo_url }}{% else %}{% static 'console/fuseq-icon.svg' %}{% endif %}" alt="" width="34" height="34">
+        <span><strong>{{ console_brand.name|default:'FuseCue' }}</strong><small>{{ console_brand.subtitle|default:'获客与销售运营' }}</small></span>
     </a>
 
     <nav class="nc-primary-nav" aria-label="主导航">
@@ -36,3 +34,4 @@
         </button>
     </div>
 </aside>
+<button class="nc-resource-backdrop" type="button" data-resource-nav-backdrop aria-label="关闭主导航遮罩" tabindex="-1" hidden></button>

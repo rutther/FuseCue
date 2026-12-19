@@ -47,6 +47,26 @@ YCLOUD_MEDIA_HOST = 'api.ycloud.com'
 YCLOUD_MEDIA_PATH_PREFIX = '/v2/whatsapp/media/download/'
 
 
+class _ValidatedRedirectHandler(urllib.request.HTTPRedirectHandler):
+    """Validate every redirect target before urllib sends the next request."""
+
+    def __init__(self, validator):
+        super().__init__()
+        self.validator = validator
+
+    def redirect_request(self, req, fp, code, msg, headers, newurl):
+        safe_url = self.validator(newurl)
+        return super().redirect_request(req, fp, code, msg, headers, safe_url)
+
+
+def _open_validated_request(request, *, timeout: int, validator):
+    """Open an HTTPS request without allowing an unvalidated redirect hop."""
+
+    validator(request.full_url)
+    opener = urllib.request.build_opener(_ValidatedRedirectHandler(validator))
+    return opener.open(request, timeout=timeout)
+
+
 @dataclass(frozen=True)
 class WhatsAppMediaDownload:
     content: bytes
@@ -105,7 +125,11 @@ class GraphWhatsAppMediaClient:
     def _open(self, request: urllib.request.Request):
         require_whatsapp_external_io()
         try:
-            return urllib.request.urlopen(request, timeout=self.timeout)
+            return _open_validated_request(
+                request,
+                timeout=self.timeout,
+                validator=_safe_meta_media_url,
+            )
         except urllib.error.HTTPError as exc:
             retryable = exc.code == 429 or 500 <= exc.code <= 599
             raise WhatsAppCloudError(
@@ -191,8 +215,11 @@ class YCloudWhatsAppMediaClient:
             headers={'Accept': '*/*', 'X-API-Key': self.api_key},
         )
         try:
-            with urllib.request.urlopen(request, timeout=self.timeout) as response:
-                _safe_ycloud_media_url(str(response.geturl() or media_url))
+            with _open_validated_request(
+                request,
+                timeout=self.timeout,
+                validator=_safe_ycloud_media_url,
+            ) as response:
                 declared_length = int(response.headers.get('Content-Length') or 0)
                 if declared_length > settings.SITEOS_WHATSAPP_MEDIA_MAX_BYTES:
                     raise WhatsAppCloudError('WhatsApp 媒体超过允许大小。', code='media_too_large')
@@ -259,6 +286,7 @@ def _store_download(media: WhatsAppMedia, result: WhatsAppMediaDownload, digest:
 
 def download_whatsapp_media(*, media_id: int, now=None) -> tuple[WhatsAppMedia, bool]:
     now = now or timezone.now()
+    lease_cutoff = now - timedelta(seconds=settings.SITEOS_WHATSAPP_MEDIA_LEASE_SECONDS)
     with transaction.atomic():
         media = (
             WhatsAppMedia.objects.select_for_update()
@@ -269,13 +297,16 @@ def download_whatsapp_media(*, media_id: int, now=None) -> tuple[WhatsAppMedia, 
             return media, False
         if media.status == 'deleted':
             raise WhatsAppPolicyError('媒体已按保留策略删除。')
-        if media.status == 'downloading':
+        if media.status == 'downloading' and media.updated_at > lease_cutoff:
             return media, False
+        if media.status == 'downloading':
+            media.error_message = '上一次媒体下载租约已过期，系统已自动重新领取。'
         media.status = 'downloading'
         media.attempts += 1
         media.error_message = ''
         media.next_attempt_at = None
         media.save(update_fields=['status', 'attempts', 'error_message', 'next_attempt_at', 'updated_at'])
+        claimed_attempt = media.attempts
 
     destination = None
     try:
@@ -294,6 +325,9 @@ def download_whatsapp_media(*, media_id: int, now=None) -> tuple[WhatsAppMedia, 
         destination = _store_download(media, result, digest)
         with transaction.atomic():
             media = WhatsAppMedia.objects.select_for_update().get(pk=media_id)
+            if media.status != 'downloading' or media.attempts != claimed_attempt:
+                destination.unlink(missing_ok=True)
+                return media, False
             media.mime_type = mime
             media.file_size_bytes = len(result.content)
             media.sha256 = digest
@@ -323,6 +357,9 @@ def download_whatsapp_media(*, media_id: int, now=None) -> tuple[WhatsAppMedia, 
             destination.unlink(missing_ok=True)
         with transaction.atomic():
             media = WhatsAppMedia.objects.select_for_update().get(pk=media_id)
+            if media.status != 'downloading' or media.attempts != claimed_attempt:
+                logger.warning('Ignored stale WhatsApp media result media=%s attempt=%s', media_id, claimed_attempt)
+                return media, False
             retryable = isinstance(exc, WhatsAppCloudError) and exc.retryable
             exhausted = media.attempts >= settings.SITEOS_WHATSAPP_MEDIA_MAX_ATTEMPTS
             media.status = 'failed' if retryable and not exhausted else 'quarantined'
@@ -338,9 +375,13 @@ def download_whatsapp_media(*, media_id: int, now=None) -> tuple[WhatsAppMedia, 
 
 def download_pending_whatsapp_media(*, limit: int = 25, now=None) -> dict[str, int]:
     now = now or timezone.now()
+    lease_cutoff = now - timedelta(seconds=settings.SITEOS_WHATSAPP_MEDIA_LEASE_SECONDS)
     ids = list(
-        WhatsAppMedia.objects.filter(status__in=['pending', 'failed'])
-        .filter(Q(next_attempt_at__isnull=True) | Q(next_attempt_at__lte=now))
+        WhatsAppMedia.objects.filter(
+            Q(status__in=['pending', 'failed'])
+            & (Q(next_attempt_at__isnull=True) | Q(next_attempt_at__lte=now))
+            | Q(status='downloading', updated_at__lte=lease_cutoff)
+        )
         .order_by('created_at', 'id')
         .values_list('id', flat=True)[:max(1, min(int(limit), 250))]
     )

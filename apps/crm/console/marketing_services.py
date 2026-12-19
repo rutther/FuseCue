@@ -7,6 +7,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
+from leads.crm_relationships import all_linked_targets_in_scope_q
 from leads.models import (
     Activity,
     Company,
@@ -19,6 +20,9 @@ from leads.models import (
     Opportunity,
     PrivacyRequest,
     Task,
+    WhatsAppConversation,
+    WhatsAppMedia,
+    WhatsAppMessage,
 )
 from marketing.models import IntegrationCheck, MarketingIntegration
 
@@ -36,6 +40,77 @@ PRIVACY_TRANSITIONS = {
 }
 
 PRIVACY_REQUEST_TYPES = frozenset({'export', 'delete', 'restrict', 'withdraw_consent'})
+
+
+def _apply_whatsapp_privacy_boundary(*, site, submission_ids, contact_ids, request_id, now, delete):
+    conversations = list(
+        WhatsAppConversation.objects.select_for_update().filter(site=site).filter(
+            Q(submission_id__in=submission_ids) | Q(contact_id__in=contact_ids)
+        )
+    )
+    conversation_ids = [row.pk for row in conversations]
+    if not conversation_ids:
+        return {'conversations': 0, 'messages_stopped': 0, 'messages_cleared': 0, 'media_retired': 0}
+    messages_stopped = WhatsAppMessage.objects.filter(
+        conversation_id__in=conversation_ids,
+        direction='outbound',
+        status__in=['queued', 'sending', 'failed'],
+    ).update(
+        status='failed', error_code='privacy',
+        error_message='隐私请求已停止该消息。', retryable=False,
+        next_attempt_at=None, failed_at=now, updated_at=now,
+    )
+    messages_cleared = 0
+    media_retired = 0
+    if delete:
+        media = list(WhatsAppMedia.objects.select_for_update().filter(
+            message__conversation_id__in=conversation_ids,
+        ))
+        if media:
+            from .privacy_retention import _finalize_whatsapp_media_delete
+            from functools import partial
+            from django.conf import settings
+            for row in media:
+                storage_path = row.storage_path
+                row.status = 'deleted'
+                row.error_message = ''
+                row.next_attempt_at = None
+                row.save(update_fields=['status', 'error_message', 'next_attempt_at', 'updated_at'])
+                if storage_path:
+                    transaction.on_commit(partial(
+                        _finalize_whatsapp_media_delete,
+                        media_id=row.pk,
+                        storage_path=storage_path,
+                        media_root=settings.SITEOS_WHATSAPP_MEDIA_ROOT,
+                    ))
+                media_retired += 1
+        messages_cleared = WhatsAppMessage.objects.filter(
+            conversation_id__in=conversation_ids,
+        ).update(
+            body='', sender_id='', recipient_id='', payload_json={},
+            # Production SQL requires every failed message to retain a
+            # non-empty failure reason. This privacy marker contains no
+            # data-subject content and explains the permanent delivery stop.
+            updated_at=now,
+        )
+    for row in conversations:
+        row.status = 'blocked'
+        row.opted_out_at = row.opted_out_at or now
+        row.opt_out_reason = 'privacy_request'
+        row.last_message_preview = ''
+        row.metadata_json = {'privacy_request_id': request_id, 'privacy_deleted': bool(delete)}
+        if delete:
+            row.external_contact_id = f'deleted:{row.pk}'
+            row.display_name = 'Deleted data subject'
+        row.updated_at = now
+        row.save(update_fields=[
+            'status', 'opted_out_at', 'opt_out_reason', 'last_message_preview',
+            'metadata_json', 'external_contact_id', 'display_name', 'updated_at',
+        ])
+    return {
+        'conversations': len(conversations), 'messages_stopped': messages_stopped,
+        'messages_cleared': messages_cleared, 'media_retired': media_retired,
+    }
 
 
 @transaction.atomic
@@ -348,6 +423,7 @@ def execute_privacy_action(
             actor=actor, confirmed=shared_review_confirmed, version=shared_review_version,
             note=operator_note)
     now = timezone.now()
+    whatsapp_result = {'conversations': 0, 'messages_stopped': 0, 'messages_cleared': 0, 'media_retired': 0}
 
     for submission in submissions.select_related('form'):
         current_consent = dict(submission.consent_json or {})
@@ -389,9 +465,17 @@ def execute_privacy_action(
             submission.updated_at = now
             submission.save(update_fields=['config_json', 'updated_at'])
         Contact.objects.filter(id__in=contact_ids).update(status='inactive', updated_at=now)
+        whatsapp_result = _apply_whatsapp_privacy_boundary(
+            site=privacy_request.site, submission_ids=submission_ids,
+            contact_ids=contact_ids, request_id=privacy_request.id, now=now, delete=False,
+        )
         resolution = f'已限制 {len(submission_ids)} 条线索及 {len(contact_ids)} 个联系人继续处理。'
         retained_evidence = Activity.objects.filter(submission_id__in=submission_ids).count()
     elif privacy_request.request_type == 'delete':
+        whatsapp_result = _apply_whatsapp_privacy_boundary(
+            site=privacy_request.site, submission_ids=submission_ids,
+            contact_ids=contact_ids, request_id=privacy_request.id, now=now, delete=True,
+        )
         attachments_removed = retire_private_attachments(
             CrmAttachment.objects.filter(site=privacy_request.site).filter(
                 personal_record_scope(**relationship_ids)
@@ -459,6 +543,7 @@ def execute_privacy_action(
         'submission_count': len(submission_ids),
         'contact_count': len(contact_ids),
         'retained_immutable_activity_count': retained_evidence,
+        'whatsapp': whatsapp_result,
     }
     if shared_review:
         privacy_request.request_json['company_shared_review'] = shared_review

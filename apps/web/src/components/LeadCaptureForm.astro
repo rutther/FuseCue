@@ -1,0 +1,13 @@
+---
+interface Props {
+  formCode: string;
+  ui: readonly string[];
+}
+const { formCode, ui } = Astro.props;
+---
+<form id="project-form" data-configured-form data-form-code={formCode} novalidate>
+  <div class="form-grid" data-inquiry-fields></div><label class="honeypot" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"/></label>
+  <label class="consent"><input type="checkbox" name="consent" required/>{ui[2]} <a href="/privacy/">{ui[3]}</a></label>
+  <button type="submit" class="button primary" disabled>{ui[0]}</button><button type="button" class="button secondary" data-form-retry hidden>{ui[1]}</button>
+  <div role="status" aria-live="polite" tabindex="-1" data-form-status>{ui[4]}</div>
+</form>

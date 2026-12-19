@@ -1,0 +1,13 @@
+<div class="empty py-4">
+    {% if workspace.stats.scope_total %}
+        <h2 class="empty-title">没有匹配的销售机会</h2>
+        <p class="empty-subtitle text-secondary">当前条件没有结果；清除筛选不会更改任何数据。</p>
+        <div class="empty-action"><a class="btn btn-outline-secondary" href="{{ workspace.clear_url }}">清除筛选</a></div>
+        <p class="empty-subtitle text-secondary mt-3">需要新增时，有创建权限的人员可从企业详情“新建销售机会”，或通过合格线索转换。</p>
+        {% if workspace.can_convert %}<div class="empty-action"><a class="btn btn-ghost-primary" href="{{ workspace.lead_workspace_url }}">打开线索队列</a></div>{% endif %}
+    {% else %}
+        <h2 class="empty-title">还没有销售机会</h2>
+        <p class="empty-subtitle text-secondary">有创建权限时，可在企业详情点击“新建销售机会”，或从合格线索转换进入。</p>
+        {% if workspace.can_convert %}<div class="empty-action"><a class="btn btn-primary" href="{{ workspace.lead_workspace_url }}">打开线索队列</a></div>{% endif %}
+    {% endif %}
+</div>

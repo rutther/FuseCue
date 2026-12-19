@@ -1,6 +1,6 @@
 {% extends 'console/v2/base.html' %}
 {% load static %}
-{% block title %}新建接入 · {{ brand_name }}{% endblock %}
+{% block title %}新建接入 · {{ console_brand.browser_title|default:'FuseCue 后台' }}{% endblock %}
 {% block extra_head %}<link rel="stylesheet" href="{% static 'console/integration-registry.css' %}?v=20261008-system-r1">{% endblock %}
 {% block breadcrumb %}<a href="{% url 'console:marketing_integrations' %}">平台接入</a><i data-lucide="chevron-right" aria-hidden="true"></i><strong>新建接入</strong>{% endblock %}
 {% block content %}

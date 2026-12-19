@@ -9,7 +9,7 @@ class LoginUiTests(TestCase):
         self.assertContains(response, '线索运营后台')
         self.assertContains(response, '员工登录')
         self.assertContains(response, '/static/console/fuseq-icon.svg')
-        self.assertContains(response, 'FUSEQ')
+        self.assertContains(response, 'FUSECUE')
         self.assertNotContains(response, 'Sample Company')
         self.assertContains(response, 'console/admin-auth.css')
         self.assertNotContains(response, '企业网站控制平面')

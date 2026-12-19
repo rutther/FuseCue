@@ -221,8 +221,8 @@ LEGACY_SECTION_DOMAIN = {
     'tasks': 'sales',
     'marketing': 'marketing',
     'marketing_events': 'marketing',
-    'marketing_integrations': 'marketing',
     'marketing_guided_loop': 'marketing',
+    'marketing_integrations': 'marketing',
     'marketing_plans': 'marketing',
     'marketing_attribution': 'marketing',
     'marketing_forms': 'marketing',
@@ -237,11 +237,11 @@ LEGACY_SECTION_DOMAIN = {
     'releases': 'content',
     'content': 'content',
     'system': 'system',
-    'system_plugins': 'system',
-    'system_monitor': 'system',
     'system_users': 'system',
     'system_teams': 'system',
     'system_branding': 'system',
+    'system_monitor': 'system',
+    'system_plugins': 'system',
     'system_email': 'system',
     'system_data_governance': 'system',
     'smtp_settings': 'system',
@@ -395,7 +395,7 @@ def build_navigation(active_key: str, user, *, plugin_site_id=None) -> list[dict
             item['children'] = content_entries
         elif domain.key == 'sales':
             sales_entries = (
-                ('whatsapp', 'WhatsApp 会话', 'console:whatsapp_workspace_v2', '客户消息、模板与跟进上下文', ''),
+                ('whatsapp', 'WhatsApp（旧版）', 'console:whatsapp_workspace_v2', '原销售模块的会话与接入记录', ''),
                 ('leads', '线索', 'console:lead_workspace_v2', '收件、分配与资格判断', ''),
                 ('customer_pool', '客户公海', 'console:customer_pool', '多来源客户、领取与来源证据', ''),
                 ('opportunities', '销售机会', 'console:opportunity_workspace_v2', '阶段、金额与下一步', ''),
@@ -435,11 +435,11 @@ def build_navigation(active_key: str, user, *, plugin_site_id=None) -> list[dict
             ]
         elif domain.key == 'system':
             system_entries = (
-                ('system_plugins', '插件管理', 'console:system_plugins', '插件安装、版本与运行状态'),
-                ('system_monitor', '运维监控', 'console:system_monitor', '主机资源与采样记录'),
                 ('system_users', '账号与角色', 'console:system_users', '后台身份、角色与登录状态'),
                 ('system_teams', '销售团队', 'console:system_teams', '团队范围、成员与业务占用'),
                 ('system_branding', '品牌设置', 'console:system_branding', '后台名称、标志与页面标题'),
+                ('system_monitor', '运维监控', 'console:system_monitor', '主机资源、磁盘与运行趋势'),
+                ('system_plugins', '插件管理', 'console:system_plugins', '插件安装、版本与运行状态'),
                 ('system_email', '邮件投递', 'console:system_email', '发件服务、密钥与运行状态'),
                 ('system_data_governance', '数据治理', 'console:system_data_governance', '隐私执行、数据保留与审计证据'),
             )
@@ -462,3 +462,9 @@ def build_navigation(active_key: str, user, *, plugin_site_id=None) -> list[dict
     insertion = next((index + 1 for index, item in enumerate(navigation) if item['key'] == 'sales'), 1)
     navigation[insertion:insertion] = plugins
     return navigation
+
+
+def conversations_entry_url(navigation) -> str:
+    """Reuse only the current site's already authorized plugin navigation."""
+    return next((item['href'] for item in navigation
+                 if item['key'].startswith('plugin:siteos.conversations.connector:')), '')

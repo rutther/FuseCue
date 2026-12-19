@@ -120,9 +120,9 @@ class ConsoleBrandingContractTests(TestCase):
         branding = branding_module(self)
 
         defaults = branding.load_console_brand(site=self.site)
-        self.assertEqual(defaults['name'], 'FUSEQ')
+        self.assertEqual(defaults['name'], 'FUSECUE')
         self.assertEqual(defaults['subtitle'], '获客与销售运营')
-        self.assertEqual(defaults['browser_title'], 'FUSEQ 后台')
+        self.assertEqual(defaults['browser_title'], 'FUSECUE 后台')
         self.assertEqual(defaults['logo_url'], '/static/console/fuseq-icon.svg')
         self.assertEqual(defaults['home_url'], '/admin/workbench/')
 
@@ -162,7 +162,7 @@ class ConsoleBrandingContractTests(TestCase):
                 })
                 self.site.refresh_from_db()
                 selected = branding.load_console_brand(site=self.site)
-                self.assertEqual(selected['name'], 'FUSEQ')
+                self.assertEqual(selected['name'], 'FUSECUE')
                 self.assertEqual(selected['logo_url'], '/static/console/fuseq-icon.svg')
                 self.assertEqual(selected['logo_asset_id'], None)
                 self.assertEqual(selected['home_url'], '/admin/workbench/')
@@ -305,7 +305,7 @@ class ConsoleBrandingViewTests(TestCase):
         self.assertEqual(response.status_code, 200)
         self.assertContains(response, '系统品牌')
         self.assertContains(response, '实时预览')
-        self.assertContains(response, 'FUSEQ')
+        self.assertContains(response, 'FUSECUE')
         self.assertContains(response, 'Console logo')
 
         self.client.force_login(self.sales)

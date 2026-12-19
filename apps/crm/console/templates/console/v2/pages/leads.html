@@ -442,6 +442,7 @@
                                     <div><dt>产能目标</dt><dd>{{ workspace.selected.project.capacity }}</dd></div>
                                     <div><dt>项目时间</dt><dd>{{ workspace.selected.project.timeline }}</dd></div>
                                     <div><dt>项目条件</dt><dd>{{ workspace.selected.project.condition }}</dd></div>
+                                    {% for item in workspace.selected.extension_fields %}<div><dt>{{ item.label }}</dt><dd>{{ item.value }}</dd></div>{% endfor %}
                                     {% endif %}
                                     {% endif %}
                                     <div><dt>客户留言</dt><dd>{{ workspace.selected.message }}</dd></div>

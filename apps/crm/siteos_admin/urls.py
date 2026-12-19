@@ -9,6 +9,8 @@ from leads import webhooks as lead_webhooks
 from pluginhost.sdk import urlpatterns as plugin_patterns
 from pluginhost.service_install.authority_views import MaintenanceLogoutView
 
+handler403 = 'console.error_views.permission_denied'
+
 urlpatterns = [
     path('admin/plugins/', include((plugin_patterns('admin'), 'plugin_admin'), namespace='plugin_admin')),
     path('api/plugins/', include((plugin_patterns('api'), 'plugin_api'), namespace='plugin_api')),

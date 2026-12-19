@@ -1,15 +1,27 @@
 from __future__ import annotations
 
 import hmac
+from siteos_admin.runtime_config import secret_value
+from django.core.exceptions import ImproperlyConfigured
+from contextlib import contextmanager
 
 from django.conf import settings
-from django.core.exceptions import ImproperlyConfigured
 from django.db import connection
-from siteos_admin.runtime_config import secret_value
+from django.db.backends.utils import CursorDebugWrapper
 
 
 class SecretVaultConfigurationError(ValueError):
-    """The vault needs its own key; plaintext and file-backed inputs are supported."""
+    """The vault requires an explicit key independent of Django signing."""
+
+
+@contextmanager
+def _private_cursor():
+    # The debug wrapper interpolates SQL arguments into both query history and
+    # django.db.backends logs. These two pgcrypto calls carry encryption keys.
+    with connection.cursor() as cursor:
+        if isinstance(cursor, CursorDebugWrapper):
+            cursor = cursor.db.make_cursor(cursor.cursor)
+        yield cursor
 
 
 def secret_vault_master_key() -> str:
@@ -32,7 +44,7 @@ def store_secret(*, secret_key: str, plaintext: str, updated_by: str) -> None:
         raise ValueError('密钥内容不能为空。')
     master_key = secret_vault_master_key()
     last4 = plaintext.strip()[-4:]
-    with connection.cursor() as cursor:
+    with _private_cursor() as cursor:
         cursor.execute(
             """
             INSERT INTO admin_secret_store (secret_key, secret_cipher, last4, updated_by, created_at, updated_at)
@@ -52,7 +64,7 @@ def load_secret(secret_key: str) -> str:
     if not secret_key.strip():
         return ''
     master_key = secret_vault_master_key()
-    with connection.cursor() as cursor:
+    with _private_cursor() as cursor:
         cursor.execute(
             "SELECT pgp_sym_decrypt(secret_cipher, %s) FROM admin_secret_store WHERE secret_key = %s",
             [master_key, secret_key.strip()],

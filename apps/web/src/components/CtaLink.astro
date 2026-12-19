@@ -1,0 +1,21 @@
+---
+import { publicLink } from '../lib/release/snapshot';
+import type { CtaSnapshot } from '../lib/release/types';
+
+interface Props {
+  cta: CtaSnapshot;
+  variant?: 'primary' | 'secondary';
+}
+
+const { cta, variant = 'primary' } = Astro.props;
+---
+
+<a
+  href={publicLink(cta.targetUrl)}
+  class:list={['button', variant]}
+  data-siteos-event={cta.eventCode || 'cta_click'}
+  data-cta-id={cta.code}
+  data-business-goal={cta.businessGoal}
+>
+  {cta.label}
+</a>

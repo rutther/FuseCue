@@ -77,6 +77,8 @@ TASK_STATUS_LABELS = {
     'canceled': '已取消',
 }
 QUERY_KEYS = frozenset({
+    'company',
+    'contact',
     'q',
     'stage',
     'owner',
@@ -114,6 +116,17 @@ def _positive_int(value, default: int) -> int:
     except (TypeError, ValueError):
         return default
     return parsed if parsed > 0 else default
+
+
+def _relation_id(value) -> str:
+    # An invalid explicit relation must produce no results, not broaden to all.
+    resolved = str(value or '').strip()
+    if not resolved:
+        return ''
+    if not re.fullmatch(r'[0-9]{1,19}', resolved):
+        return '0'
+    parsed = int(resolved)
+    return str(parsed) if 0 < parsed <= 9223372036854775807 else '0'
 
 
 def _choice(value, choices: Iterable[str], default: str) -> str:
@@ -160,6 +173,8 @@ def _format_datetime_input(value) -> str:
 @dataclass(frozen=True, slots=True)
 class OpportunityWorkspaceV2Filters:
     query: str = ''
+    company: str = ''
+    contact: str = ''
     stage: str = 'all'
     owner: str = 'all'
     source: str = 'all'
@@ -195,6 +210,8 @@ class OpportunityWorkspaceV2Filters:
             include_closed = True
         return cls(
             query=_clean_search(querydict.get('q')),
+            company=_relation_id(querydict.get('company')),
+            contact=_relation_id(querydict.get('contact')),
             stage=stage,
             owner=_token_choice(querydict.get('owner'), owner_choices, 'all'),
             source=_token_choice(
@@ -219,6 +236,10 @@ class OpportunityWorkspaceV2Filters:
         }
         if self.query:
             params['q'] = self.query
+        if self.company:
+            params['company'] = self.company
+        if self.contact:
+            params['contact'] = self.contact
         if self.stage != 'all':
             params['stage'] = self.stage
         if self.owner != 'all':
@@ -287,6 +308,10 @@ def _visible_source_values(scoped: QuerySet[Opportunity]) -> list[str]:
 def _apply_filters(queryset: QuerySet[Opportunity], filters: OpportunityWorkspaceV2Filters, *, user, now):
     local_today = timezone.localdate(now)
     local_week = local_today + timedelta(days=7)
+    if filters.company:
+        queryset = queryset.filter(company_id=int(filters.company))
+    if filters.contact:
+        queryset = queryset.filter(primary_contact_id=int(filters.contact))
     if not filters.include_closed:
         queryset = queryset.exclude(stage__in=TERMINAL_STAGES)
     if filters.stage != 'all':
@@ -408,6 +433,8 @@ def _metric_url(*, due: str = 'all', owner: str = 'all') -> str:
 def _active_filter_chips(filters: OpportunityWorkspaceV2Filters, owner_labels: dict[str, str]) -> list[dict[str, str]]:
     chips: list[dict[str, str]] = []
     definitions = [
+        ('company', filters.company, '关联：指定企业', ''),
+        ('contact', filters.contact, '关联：指定联系人', ''),
         ('query', filters.query, f'搜索：{filters.query}', ''),
         ('stage', filters.stage, f'阶段：{STAGE_LABELS.get(filters.stage, filters.stage)}', 'all'),
         ('owner', filters.owner, f'负责人：{owner_labels.get(filters.owner, filters.owner)}', 'all'),

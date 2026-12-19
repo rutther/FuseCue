@@ -1,7 +1,9 @@
-/* Opt-in resource workspaces only; existing sales workspace layout is unchanged. */
+/* Both console shells share the same drawer at this breakpoint. */
+html:has(body.nc-resource-navigation){margin-left:0}
 .nc-resource-open,.nc-resource-close,.nc-resource-backdrop{display:none}
 @media(max-width:1120px){
-  .nc-resource-navigation .nc-shell{grid-template-columns:minmax(0,1fr)}
+  .nc-resource-navigation .nc-shell{--nc-sidebar:0px;grid-template-columns:minmax(0,1fr)}
+  .nc-resource-navigation .module-head{align-items:center}
   .nc-resource-navigation .nc-app{grid-column:1}
   .nc-resource-navigation .nc-topbar{gap:10px;padding-left:12px}
   .nc-resource-navigation .nc-breadcrumb{flex:1;min-width:0}

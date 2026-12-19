@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import json
+from contextlib import nullcontext
 
 from django import forms
+from django.db import DatabaseError, connection, transaction
 
 from leads.email_delivery import (
     SMTP_CONFIG_SECRET_KEY,
@@ -12,7 +14,7 @@ from leads.email_delivery import (
     smtp_password_exists,
 )
 
-from .secret_store import delete_secret, store_secret
+from .secret_store import SecretVaultConfigurationError, delete_secret, store_secret
 
 
 SECURITY_CHOICES = (
@@ -57,12 +59,25 @@ class SmtpSettingsForm(forms.Form):
         super().__init__(*args, **kwargs)
         self.updated_by = updated_by
         self.password_exists = smtp_password_exists()
-        self.stored_settings = load_stored_smtp_settings()
+        self.vault_configuration_error = ''
+        try:
+            with transaction.atomic() if connection.in_atomic_block else nullcontext():
+                self.stored_settings = load_stored_smtp_settings()
+        except SecretVaultConfigurationError as exc:
+            self.stored_settings = {}
+            self.vault_configuration_error = str(exc) + ' 请联系管理员恢复原独立密钥配置，不要以新密钥覆盖已有凭据。'
+        except (DatabaseError, ValueError):
+            self.stored_settings = {}
+            self.vault_configuration_error = '无法读取已保存的 SMTP 配置。请恢复原密钥或有效配置；原加密凭据已保留，未自动覆盖。'
         runtime = load_runtime_email_config()
+        runtime_source = getattr(runtime, 'source', '')
+        if runtime_source == 'error' and not self.vault_configuration_error:
+            self.vault_configuration_error = '无法读取已保存的 SMTP 配置或授权密码。请恢复原密钥或有效配置；原加密凭据已保留，未自动覆盖。'
         if not self.is_bound:
             security = 'ssl' if runtime.use_ssl else ('tls' if runtime.use_tls else 'none')
             username = runtime.username or default_email
             runtime_ready = bool(getattr(runtime, 'ready', False))
+            saved_sender = runtime.from_email if runtime_source == 'vault' or runtime_ready else ''
             self.initial.update(
                 {
                     'enabled': bool(self.stored_settings.get('enabled', runtime_ready)),
@@ -70,18 +85,27 @@ class SmtpSettingsForm(forms.Form):
                     'port': runtime.port if runtime.port not in {0, 25} else 465,
                     'security': security if runtime.host not in {'', 'localhost', '127.0.0.1'} else 'ssl',
                     'username': username,
-                    'from_email': runtime.from_email if runtime_ready and '@' in runtime.from_email else username,
+                    'from_email': saved_sender if '@' in saved_sender else username,
                     'test_recipient': default_email or username,
                 }
             )
 
     def clean(self):
         cleaned = super().clean()
+        if self.data.get('action') == 'clear' and not cleaned.get('clear_stored_config'):
+            self.add_error('clear_stored_config', '请先确认删除后台保存的服务器、账号和授权密码。')
         if cleaned.get('clear_stored_config'):
-            return cleaned
-        if cleaned.get('enabled') and not (self.password_exists or cleaned.get('password')):
-            self.add_error('password', '首次启用时必须填写客户端授权密码。')
-        if self.data.get('action') == 'save_test' and not cleaned.get('test_recipient'):
+            # A confirmed deletion validates only its confirmation, not unused
+            # replacement fields. Save validation and middleware CSRF/role gates
+            # are unchanged. Do not retain a supplied password in delete audit metadata.
+            self.errors.clear()
+            return {'clear_stored_config': True}
+        if self.vault_configuration_error:
+            self.add_error(None, self.vault_configuration_error)
+        testing = self.data.get('action') == 'save_test'
+        if (cleaned.get('enabled') or testing) and not (self.password_exists or cleaned.get('password')):
+            self.add_error('password', '启用通知或发送测试邮件需要客户端授权密码。')
+        if testing and not cleaned.get('test_recipient'):
             self.add_error('test_recipient', '发送测试邮件前请填写测试收件人。')
         return cleaned
 

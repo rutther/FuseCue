@@ -1,6 +1,6 @@
 {% extends 'console/v2/base.html' %}
 
-{% block title %}事件运营 · {{ brand_name }}{% endblock %}
+{% block title %}事件运营 · {{ console_brand.browser_title|default:'FuseCue 后台' }}{% endblock %}
 
 {% block breadcrumb %}
     <a href="{% url 'console:marketing_events' %}">营销</a>

@@ -1,0 +1,13 @@
+{# Both existing shells keep one account/CSRF logout contract. #}
+<div class="nc-session-tools" data-nc-session-tools>
+    <a class="nc-session-site" href="{{ preview_site_url }}" target="_blank" rel="noopener noreferrer" aria-label="查看网站" title="查看网站"><i data-lucide="external-link" aria-hidden="true"></i></a>
+    <span class="nc-session-identity"><strong title="{{ request.user.get_username }}">{{ request.user.get_username }}</strong><small>{{ console_role_label }}</small></span>
+    <button class="nc-session-avatar" type="button" popovertarget="nc-account-menu" aria-label="打开账户菜单" title="账户与退出">{{ request.user.get_username|slice:':1'|upper }}</button>
+    <div class="nc-session-menu" id="nc-account-menu" popover="auto" data-nc-account-menu>
+        <strong>{{ request.user.get_username }}</strong><small>{{ console_role_label }}</small>
+        <form action="{% url 'logout' %}" method="post" data-nc-logout-form>
+            {% csrf_token %}
+            <button class="nc-session-signout" type="submit"><i data-lucide="log-out" aria-hidden="true"></i>退出登录</button>
+        </form>
+    </div>
+</div>

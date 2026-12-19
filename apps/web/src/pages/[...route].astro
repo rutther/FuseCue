@@ -1,4 +1,6 @@
 ---
+import CtaLink from '../components/CtaLink.astro';
+import LeadCaptureForm from '../components/LeadCaptureForm.astro';
 import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
@@ -63,7 +65,7 @@ const alternatives = site.locales.flatMap(row => {
     <title>{seo.title} · {site.name}</title><meta name="description" content={seo.description}/><meta name="robots" content={seo.robots}/>
     {publicLink(route.canonicalUrl) && <link rel="canonical" href={publicLink(route.canonicalUrl)}/>}
     {alternatives.map(row => <link rel="alternate" hreflang={row.localeCode} href={row.href}/>)}
-    <link rel="stylesheet" href={assetUrl('styles.css')}/><link rel="icon" href="/assets/vorntek/vorntekLogo.png"/>
+    <link rel="stylesheet" href={assetUrl('styles.css')}/><link rel="icon" href="/assets/vorntek/fuseq-icon.svg"/>
     <script is:inline defer src={assetUrl('assets/meta-pixel.js')}></script>
     <script is:inline defer src={assetUrl('app.js')}></script>
     {kind==='contact' && <script is:inline defer src={assetUrl('inquiry-form.js')}></script>}
@@ -71,13 +73,13 @@ const alternatives = site.locales.flatMap(row => {
   </head>
   <body>
     <header class="site-header">
-      <a class="brand" href={'/'+locale.localeCode+'/'}><img src="/assets/vorntek/vorntekLogo.png" width="185" height="34" alt={site.name}/></a>
+      <a class="brand" href={'/'+locale.localeCode+'/'}><img src="/assets/vorntek/fusecue-logo.png" width="105" height="34" alt={site.name.toUpperCase()}/></a>
       <nav>{menu?.items.filter(item=>publicLink(item.href)).map(item=><a href={publicLink(item.href)}>{item.label}</a>)}</nav>
       <div class="header-actions">{alternatives.map(row=><a href={row.href} lang={row.localeCode} hreflang={row.localeCode} aria-current={row.localeCode===route.locale?'page':undefined}>{row.label}</a>)}</div>
     </header>
     <main id="main">
       <section class="locale-hero"><h1>{title}</h1>{summary && <p class="locale-lead">{summary}</p>}
-      {kind!=='contact' && actions.map(action=><a class="button primary" href={publicLink(action.targetUrl)}>{action.label}</a>)}
+      {kind!=='contact' && actions.map(action=><CtaLink cta={action}/>)}
       </section>
       {kind==='home' && <section class="section family-section"><div class="product-grid">
         {catalogue.map(item=><a class="product-card" href={item.route.path}><img src={publicLink(item.config.image)} alt="" loading="lazy"/><div class="card-copy"><h3>{item.title}</h3><p>{item.summary}</p></div></a>)}
@@ -86,12 +88,7 @@ const alternatives = site.locales.flatMap(row => {
       {model && <section class="locale-reading"><model-viewer src={model} alt={title} camera-controls touch-action="pan-y" loading="lazy" style="width:100%;height:420px"></model-viewer></section>}
       {article && <article class="article-body locale-reading locale-reading--single">{article.bodyMarkdown.split(/\n\s*\n/).map(paragraph=><p>{paragraph}</p>)}</article>}
       {page?.body?.sections?.map(section=><section class="locale-reading"><h2>{section.title}</h2><p>{section.body}</p></section>)}
-      {kind==='contact' && <section class="locale-reading locale-reading--single"><form id="project-form" data-configured-form data-form-code={String(config.formCode)} novalidate>
-        <div class="form-grid" data-inquiry-fields></div><label class="honeypot" aria-hidden="true">Website<input name="website" tabindex="-1" autocomplete="off"/></label>
-        <label class="consent"><input type="checkbox" name="consent" required/>{ui[2]} <a href="/privacy/">{ui[3]}</a></label>
-        <button type="submit" class="button primary" disabled>{ui[0]}</button><button type="button" class="button secondary" data-form-retry hidden>{ui[1]}</button>
-        <div role="status" aria-live="polite" tabindex="-1" data-form-status>{ui[4]}</div>
-      </form></section>}
+      {kind==='contact' && <section class="locale-reading locale-reading--single"><LeadCaptureForm formCode={String(config.formCode)} ui={ui}/></section>}
     </main>
     <footer class="site-footer"><div class="footer-bottom"><a href="/">{site.name}</a><a href="/privacy/">{ui[3]}</a></div></footer>
   </body>

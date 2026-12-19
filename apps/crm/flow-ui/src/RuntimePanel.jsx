@@ -39,7 +39,7 @@ export function useRuntime(loop, api, enabled, onSnapshot) {
       setSnapshot({id,data:runtime});
       onSnapshot?.(id,runtime);
       if(action==='save_draft'||action==='rollback') { const next=fields(runtime.draft);setValues(next);setBaseline(JSON.stringify(next)); }
-      setNotice(action==='save_draft'?'范围已保存，尚未应用。':action==='prepare_integration'?'实际接入已准备，尚未启用。':action==='pause'?'本方案已暂停；其他方案与旧接入不受影响。':'运行版本已应用；事件接收与去重仍需测试。');
+      setNotice(action==='save_draft'?'范围已保存，尚未应用。':action==='prepare_integration'?'实际接入已准备，尚未启用。':action==='pause'?'本方案已暂停；原待发队列保留，其他方案与旧接入不受影响。':action==='resume'?'本方案已恢复；旧事件按原目标复核，历史已跳过事件不会自动重发。':'运行版本已应用；事件接收与去重仍需测试。');
       return true;
     } catch(e) {if(current(id,ticket))setError(e.message);return false;}
     finally {if(current(id,ticket)){lock.current=false;setBusy(false);}}
@@ -55,32 +55,29 @@ export function RuntimePanel({mode, runtime:r, loop, direct=false,workbench=fals
   const confirmationAllowed=Boolean(s?.canOperate&&(
     confirm==='pause'?s.runtimeState==='applied':
     !r.dirty&&(confirm==='rollback'?s.history.some(h=>h.key===target):
-      !s.blockingChecks.length&&(confirm==='resume'?s.runtimeState==='paused':confirm==='apply'&&s.runtimeState!=='paused'))
+      !s.blockingChecks.length&&(confirm==='resume'?s.runtimeState==='paused'&&s.integration?.enabled!==false:confirm==='apply'&&s.runtimeState!=='paused'))
   ));
   useEffect(()=>{setConfirm('');},[s?.version,s?.flowVersion,s?.configHash,s?.runtimeState,r.dirty]);
   useEffect(()=>{if(confirm&&!confirmationAllowed)setConfirm('');},[confirm,confirmationAllowed]);
   useEffect(()=>{setTarget('');setConfirm('');},[loop.id]);
   const history=s?.activeRevision&&<details><summary>当前版本与历史恢复</summary><p>当前版本：{s.activeRevision.key.slice(0,8)}</p><label className="field">恢复历史范围<select value={target} disabled={disabled} onChange={e=>{setTarget(e.target.value);setConfirm('');}}><option value="">选择本方案历史版本</option>{s.history.map(h=><option key={h.key} value={h.key}>{h.createdAt} · {h.key.slice(0,8)}</option>)}</select></label>{target&&<><ScopeComparison state={s} target={s.history.find(h=>h.key===target)?.scope}/><button className="button" disabled={disabled||r.dirty||!s.canOperate||Boolean(r.error)} onClick={()=>setConfirm('rollback')}>预备恢复这个范围</button></>}</details>;
   const controls=s&&<>
-   {s.queueImpact && <div className="runtime-checks" aria-label="本方案待发事件">
-     <strong>本方案待发事件 · {s.queueImpact.total} 条</strong>
-     {s.queueImpact.total > 0 && <p>符合继续处理条件 {s.queueImpact.canContinue} 条，需核对原目标 {s.queueImpact.needsReview} 条，发送条件不满足 {s.queueImpact.blocked} 条。</p>}
-     {s.queueImpact.sharedActive > 0 && <p>其中 {s.queueImpact.sharedActive} 条也属于其他正在运行的方案。</p>}
-   </div>}
    <div className="runtime-actions"><button className="button" disabled={disabled} onClick={r.read}>刷新检查</button>
-    {unchanged?<a className="button primary" href={`#/flow/${loop.id}?view=${direct?'verification':`tasks&node=${LOOP_TEST_KEY}`}`}>{direct?'查看核验记录':'继续事件测试'}</a>:<button className="button primary" disabled={disabled||r.dirty||!s.canOperate||s.blockingChecks.length>0||Boolean(r.error)} onClick={()=>setConfirm(s.runtimeState==='paused'?'resume':'apply')}>{s.runtimeState==='paused'?'恢复方案':'应用方案'}</button>}
+    {unchanged?<a className="button primary" href={`#/flow/${loop.id}?view=${direct?'verification':`tasks&node=${LOOP_TEST_KEY}`}`}>{direct?'查看核验记录':'继续事件测试'}</a>:<button className="button primary" disabled={disabled||r.dirty||!s.canOperate||s.blockingChecks.length>0||Boolean(r.error)||(s.runtimeState==='paused'&&s.integration?.enabled===false)} onClick={()=>setConfirm(s.runtimeState==='paused'?'resume':'apply')}>{s.runtimeState==='paused'?'恢复方案':'应用方案'}</button>}
     {s.runtimeState==='applied'&&<button className="button" disabled={disabled||!s.canOperate||Boolean(r.error)} onClick={()=>setConfirm('pause')}>暂停方案</button>}
    </div>
    {!s.canOperate&&<p>当前账号可保存范围；实际应用、暂停与恢复由系统管理员执行。</p>}
+   {s.runtimeState==='paused'&&s.integration?.enabled===false&&<p role="status">平台接入已单独停用，请先到平台接入核对；恢复方案不会自动开启它。</p>}
    {r.dirty&&<p role="status">{direct?'先保存“网站与表单”的范围，再应用。':'先在 04 保存接入范围，再应用。'}</p>}
    {confirm&&<div className="runtime-confirm" role="group" aria-label="确认运行变更">
-    <strong>{confirm==='pause'?'确认暂停本方案？':confirm==='rollback'?'确认恢复选中的历史范围？':'确认将上述范围应用到网站与服务器？'}</strong>
+    <strong>{confirm==='pause'?'确认暂停本方案？':confirm==='rollback'?'确认恢复选中的历史范围？':confirm==='resume'?'确认恢复本方案？':'确认将上述范围应用到网站与服务器？'}</strong>
     <p>数据集 {s.integration?.pixelId}；环境 {s.integration?.environment}。不会修改其他数据集。已发出的事件不能撤回。</p>
+    {(confirm==='pause'||confirm==='resume')&&<><p>原队列保留；同一事件若另有未暂停方案仍可能继续。恢复时复核原目标，不转投新目标。</p><RuntimeQueueImpact impact={s.queueImpact}/></>}
     {confirm==='rollback'&&<><p>目标历史版本：<code>{target}</code>。恢复后，当前生效范围与范围草稿将采用该版本；其他步骤的配置记录不变。</p><ScopeComparison state={s} target={s.history.find(h=>h.key===target)?.scope}/></>}
-    <div className="runtime-actions"><button className="button primary" disabled={disabled||Boolean(r.error)||!confirmationAllowed} onClick={async()=>{if(!confirmationAllowed)return;if(await r.command(confirm,confirm==='pause'?{}:{configHash:s.configHash,expectedFlowVersion:s.flowVersion,...(confirm==='rollback'?{targetRevision:target}:{})}))setConfirm('');}}>确认{confirm==='pause'?'暂停':confirm==='rollback'?'恢复历史范围':'应用'}</button><button className="button" disabled={disabled} onClick={()=>setConfirm('')}>取消</button></div>
+    <div className="runtime-actions"><button className="button primary" disabled={disabled||Boolean(r.error)||!confirmationAllowed} onClick={async()=>{if(!confirmationAllowed)return;if(await r.command(confirm,confirm==='pause'?{}:{configHash:s.configHash,expectedFlowVersion:s.flowVersion,...(confirm==='rollback'?{targetRevision:target}:{})}))setConfirm('');}}>确认{confirm==='pause'?'暂停':confirm==='rollback'?'恢复历史范围':confirm==='resume'?'恢复':'应用'}</button><button className="button" disabled={disabled} onClick={()=>setConfirm('')}>取消</button></div>
    </div>}
   </>;
-  if(workbench)return <GuideRuntimeView runtime={r} loop={loop} comparison={s&&<ScopeComparison state={s}/>} dependencies={s&&<RuntimeDependencies dependencies={s.dependencies} canOperate={s.canOperate} compact/>} history={history} controls={controls} configuration={configuration}/>;
+  if(workbench)return <GuideRuntimeView runtime={r} loop={loop} comparison={s&&<ScopeComparison state={s}/>} dependencies={s&&<RuntimeDependencies dependencies={s.dependencies} canOperate={s.canOperate} compact/>} impact={s&&<RuntimeQueueImpact impact={s.queueImpact}/>} history={history} controls={controls} configuration={configuration}/>;
   return <section className="runtime-panel" aria-label={mode==='pixel'?'网站实际接入范围':'实际运行管理'}>
     <header><h4>{direct?'运行与版本':mode==='pixel'?'让本数据集接入网站':'应用网站与服务器接入'}</h4><span>{!s?'尚未读取':s.runtimeState==='applied'?'运行版本已应用':s.runtimeState==='paused'?'已暂停':s.runtimeState==='inactive'?'已停用，保留历史版本':'尚未应用'}</span></header>
     <p className="runtime-help">{direct?'已保存配置不会自动替换当前运行版本。核对目标和范围后再应用。':'这里控制真实运行配置，与上方操作登记分开。'}旧 Pixel 保留；不会创建 Meta 资产或发布广告。</p>
@@ -103,7 +100,8 @@ export function RuntimePanel({mode, runtime:r, loop, direct=false,workbench=fals
         <RuntimeDependencies dependencies={s.dependencies} canOperate={s.canOperate}/>
         <div className="runtime-checks"><strong>{unchanged?'当前范围 · 无待应用修改':`本次待应用范围${s.configState==='unapplied_changes'?'（有未应用修改）':''}`}</strong>
           <ScopeComparison state={s}/>
-          <p>同一接入关联 {s.sharedFlows?.length||0} 个方案。{s.sharedFlows?.map(f=>f.name).join('、')}{s.integration&&!s.integration.enabled&&s.sharedFlows?.some(f=>f.state==='inactive')?'。应用将重新启用此共享接入，其他未暂停方案也可能恢复发送。':''}</p>
+          <p>同一接入关联 {s.sharedFlows?.length||0} 个方案。{s.sharedFlows?.map(f=>f.name).join('、')}{s.runtimeState!=='paused'&&s.integration&&!s.integration.enabled&&s.sharedFlows?.some(f=>f.state==='inactive')?'。应用将重新启用此共享接入，其他未暂停方案也可能恢复发送。':''}</p>
+          <RuntimeQueueImpact impact={s.queueImpact}/>
         </div>
         <p className="runtime-help">保留的旧 Pixel：{s.preservedPixelIds.join('、')||'无'}。{s.boundary}</p>
         {s.overlaps.length>0&&<p>范围重叠：{s.overlaps.map(x=>`${x.flowName}（${x.pixelId}）`).join('、')}。同一 Pixel 同一事件只发送一次。</p>}
@@ -111,6 +109,17 @@ export function RuntimePanel({mode, runtime:r, loop, direct=false,workbench=fals
       </>}
     </>}
   </section>;
+}
+
+export function RuntimeQueueImpact({impact}) {
+ if(!impact)return null;
+ return <section aria-label="待发队列影响">
+  <h4>本方案原队列 · {impact.total} 条待发事件</h4>
+  <p>可继续复核 {impact.canContinue} · 需核对 {impact.needsReview} · 保持阻止 {impact.blocked}</p>
+  {impact.sharedActive>0&&<p>其中 {impact.sharedActive} 条仍有其他未暂停方案的有效资格。</p>}
+  <p className="runtime-help">{impact.notice}</p>
+  <a href="/admin/marketing/events/?direction=outbound">到事件运营查看原事件</a>
+ </section>;
 }
 
 export function RuntimeDependencies({dependencies=[],canOperate,compact=false}) {

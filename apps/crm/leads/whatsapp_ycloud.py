@@ -32,6 +32,8 @@ SUPPORTED_EVENT_TYPES = frozenset({
     'whatsapp.smb.message.echoes',
     'whatsapp.smb.history',
     'whatsapp.smb.app.state.sync',
+    'contact.unsubscribe.created',
+    'contact.unsubscribe.deleted',
 })
 
 
@@ -169,7 +171,27 @@ def ycloud_webhook_events(payload: dict[str, Any], *, integration) -> list[dict[
         return []
 
     events: list[dict[str, Any]] = []
-    if event_type == 'whatsapp.inbound_message.received':
+    if event_type in {'contact.unsubscribe.created', 'contact.unsubscribe.deleted'}:
+        raw = payload.get('unsubscriberChanged')
+        if not isinstance(raw, dict):
+            return []
+        wa_id = normalize_phone_identity(raw.get('phoneNumber'))
+        if not wa_id:
+            return []
+        events.append({
+            'event_type': 'contact_preference',
+            'phone_number_id': phone_number_id,
+            'wa_id': wa_id,
+            'preference': 'stop' if event_type.endswith('.created') else 'resume',
+            'event_fingerprint': _fingerprint({'ycloud_event_id': event_id}),
+            'value': {
+                'provider': 'ycloud', 'event_id': event_id,
+                'source': str(raw.get('source') or '').strip(),
+                'update_time': str(raw.get('updateTime') or '').strip(),
+            },
+            'provider_event_id': event_id,
+        })
+    elif event_type == 'whatsapp.inbound_message.received':
         raw = payload.get('whatsappInboundMessage')
         if not isinstance(raw, dict):
             return []
@@ -288,6 +310,9 @@ def ycloud_event_matches_integration(payload: dict[str, Any], *, integration) ->
     expected_waba = str(config.get('waba_id') or '').strip()
     expected_business_phone = normalize_phone_identity(config.get('business_phone_e164'))
     event_type = str(payload.get('type') or '')
+    if event_type in {'contact.unsubscribe.created', 'contact.unsubscribe.deleted'}:
+        raw = payload.get('unsubscriberChanged')
+        return isinstance(raw, dict) and bool(normalize_phone_identity(raw.get('phoneNumber')))
     inbound_history = False
     if event_type == 'whatsapp.smb.app.state.sync':
         raw = payload.get('whatsappSmbAppStateSync')

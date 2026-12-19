@@ -4,6 +4,7 @@ import hashlib
 import json
 import re
 import zipfile
+from xml.etree import ElementTree
 from dataclasses import dataclass
 from io import BytesIO
 from pathlib import PurePosixPath
@@ -36,6 +37,10 @@ MAX_ARCHIVE_ENTRIES = 200
 MAX_UNCOMPRESSED_BYTES = 50 * 1024 * 1024
 MAX_RESEARCH_UNCOMPRESSED_BYTES = 80 * 1024 * 1024
 MAX_COMPRESSION_RATIO = 200
+MAX_RELATIONSHIP_XML_BYTES = 1024 * 1024
+MAX_RELATIONSHIP_XML_ELEMENTS = 20000
+MAX_RELATIONSHIP_XML_DEPTH = 16
+RELATIONSHIP_NAMESPACE = 'http://schemas.openxmlformats.org/package/2006/relationships'
 ADAPTER_VERSION = 'customer-xlsx-v1'
 TEMPLATE_VERSION = '版本 1'
 COMPANY_HEADERS = ('企业外部键*', '企业名称*', '国家/地区', '城市', '行业', '网站', '数据来源*', '来源详情', '备注')
@@ -123,6 +128,51 @@ def _row_hash(payload: dict[str, Any]) -> str:
     return hashlib.sha256(encoded.encode('utf-8')).hexdigest()
 
 
+class _RelationshipTree(ElementTree.TreeBuilder):
+    """Bounded OPC relationship parsing, including UTF-16 and XML references."""
+
+    def __init__(self):
+        super().__init__()
+        self.depth = 0
+        self.elements = 0
+
+    def doctype(self, name, pubid, system):
+        raise CustomerImportError('XLSX 关系文件不允许包含 DTD 或自定义实体。', code='relationship_xml_invalid')
+
+    def start(self, tag, attrs):
+        self.depth += 1
+        self.elements += 1
+        if self.depth > MAX_RELATIONSHIP_XML_DEPTH or self.elements > MAX_RELATIONSHIP_XML_ELEMENTS:
+            raise CustomerImportError('XLSX 关系文件结构超过安全限制。', code='relationship_xml_limit')
+        return super().start(tag, attrs)
+
+    def end(self, tag):
+        result = super().end(tag)
+        self.depth -= 1
+        return result
+
+
+def _inspect_relationship_xml(content: bytes) -> None:
+    if len(content) > MAX_RELATIONSHIP_XML_BYTES:
+        raise CustomerImportError('XLSX 关系文件大小超过安全限制。', code='relationship_xml_limit')
+    try:
+        root = ElementTree.fromstring(content, parser=ElementTree.XMLParser(target=_RelationshipTree()))
+    except (ElementTree.ParseError, ValueError, LookupError) as error:
+        raise CustomerImportError('XLSX 内部关系文件格式无效，请重新导出文件。', code='relationship_xml_invalid') from error
+    # Inspect decoded attributes, not XML's byte spelling, comments or prefixes.
+    for element in root.iter():
+        for name, value in element.attrib.items():
+            if name.rsplit('}', 1)[-1] == 'TargetMode' and value.strip().casefold() == 'external':
+                raise CustomerImportError('XLSX 包含外部链接，已拒绝读取。', code='external_link_rejected')
+    namespace = '{' + RELATIONSHIP_NAMESPACE + '}'
+    if root.tag != namespace + 'Relationships' or any(
+        child.tag != namespace + 'Relationship' or len(child)
+        or child.attrib.get('TargetMode', 'Internal') != 'Internal'
+        for child in root
+    ):
+        raise CustomerImportError('XLSX 内部关系文件格式无效，请重新导出文件。', code='relationship_xml_invalid')
+
+
 def _inspect_xlsx_archive(
     file_bytes: bytes,
     *,
@@ -164,9 +214,9 @@ def _inspect_xlsx_archive(
                     raise CustomerImportError('XLSX 包含宏、外部连接或嵌入对象，已拒绝读取。', code='active_content_rejected')
             for entry in entries:
                 if entry.filename.casefold().endswith('.rels'):
-                    relationship_xml = archive.read(entry)
-                    if b'TargetMode="External"' in relationship_xml or b"TargetMode='External'" in relationship_xml:
-                        raise CustomerImportError('XLSX 包含外部链接，已拒绝读取。', code='external_link_rejected')
+                    if entry.file_size > MAX_RELATIONSHIP_XML_BYTES:
+                        raise CustomerImportError('XLSX 关系文件大小超过安全限制。', code='relationship_xml_limit')
+                    _inspect_relationship_xml(archive.read(entry))
     except (zipfile.BadZipFile, OSError) as error:
         raise CustomerImportError('无法读取该 XLSX 文件，请使用最新模板。', code='workbook_invalid') from error
 

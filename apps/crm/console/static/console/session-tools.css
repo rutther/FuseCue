@@ -1,0 +1,25 @@
+/* One PC account control shared by the existing Django page shells. */
+.nc-session-tools { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-left: auto; flex: 0 0 auto; font-family: inherit; font-size: 14px; line-height: 1.4; color: #182d48; }
+.nc-session-tools .nc-session-site,
+.nc-session-tools .nc-session-avatar { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; border: 1px solid #dce4ef; background: #fff; color: #182d48; cursor: pointer; text-decoration: none; }
+.nc-session-tools .nc-session-site { border-radius: 5px; }
+.nc-session-tools svg { width: 18px; height: 18px; }
+.nc-session-tools .nc-session-avatar { border-radius: 50%; background: #edf3fc; color: #215bd0; font: inherit; }
+.nc-session-identity { display: grid; max-width: 180px; text-align: right; }
+.nc-session-identity strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 14px; }
+.nc-session-identity small { color: #576b84; font-size: 12px; }
+.nc-session-tools .nc-session-site:hover,
+.nc-session-tools .nc-session-avatar:hover { background: #edf3fc; }
+.nc-session-menu { position: fixed; inset: 58px 18px auto auto; width: 240px; margin: 0; padding: 16px; border: 1px solid #dce4ef; border-radius: 8px; background: #fff; color: #182d48; box-shadow: 0 8px 24px rgb(24 45 72 / 14%); text-align: left; font-size: 14px; }
+.nc-session-menu:popover-open { display: grid; gap: 4px; }
+.nc-session-menu > strong { overflow-wrap: anywhere; }
+.nc-session-menu > small { color: #576b84; font-size: 12px; }
+.nc-session-menu form { margin: 12px 0 0; }
+.nc-session-menu .nc-session-signout { display: flex; width: 100%; align-items: center; gap: 8px; border: 1px solid #dce4ef; border-radius: 5px; padding: 8px 12px; background: #fff; color: #182d48; font: inherit; cursor: pointer; }
+.nc-session-menu .nc-session-signout:hover { background: #edf3fc; }
+.nc-session-menu svg { width: 16px; height: 16px; }
+.nc-session-tools :focus-visible,
+.nc-session-menu :focus-visible { outline: 2px solid #215bd0; outline-offset: 3px; }
+.nc-release-boundary { margin: 12px 18px; padding: 12px 16px; border: 1px solid #dce4ef; border-radius: 5px; background: #f3f7ff; color: #182d48; font-size: 14px; line-height: 1.65; }
+.nc-release-boundary strong { display: block; }
+.nc-release-boundary p { margin: 4px 0 0; }

@@ -14,6 +14,7 @@ from pathlib import Path, PurePosixPath
 import re
 import secrets
 import stat
+import time
 
 try:  # POSIX production path; Windows uses the local-test fallback below.
     import fcntl as _fcntl
@@ -270,7 +271,16 @@ class ArticleReleaseStore:
                 (stage / 'manifest.json').write_bytes(_json(payload))
                 destination.parent.mkdir(mode=0o700, exist_ok=True)
                 _no_links(destination.parent)
-                os.replace(stage, destination)
+                # Windows readers can retain a short-lived handle on a staged file.
+                for attempt in range(6):
+                    try:
+                        os.replace(stage, destination)
+                        break
+                    except PermissionError as exc:
+                        if getattr(exc, 'winerror', None) not in (5, 32) or attempt == 5 or destination.exists():
+                            raise
+                        time.sleep(0.02 * (2 ** attempt))
+                        _no_links(destination.parent)
             finally:
                 if stage.exists():
                     for item in sorted(stage.rglob('*'), reverse=True):

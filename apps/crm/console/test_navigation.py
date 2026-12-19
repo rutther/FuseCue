@@ -144,7 +144,7 @@ class CanonicalNavigationTests(SimpleTestCase):
         system_item = next(item for item in system_navigation if item['key'] == 'system')
         self.assertEqual(
             [child['key'] for child in system_item['children']],
-            ['system_plugins', 'system_monitor', 'system_users', 'system_teams', 'system_branding', 'system_email', 'system_data_governance'],
+            ['system_users', 'system_teams', 'system_branding', 'system_monitor', 'system_plugins', 'system_email', 'system_data_governance'],
         )
         self.assertEqual(
             [child['key'] for child in system_item['children'] if child['active']],

@@ -6,16 +6,21 @@
             <section class="system-email-readiness{% if smtp_delivery.ready %} is-ready{% else %} is-warning{% endif %}" role="status">
                 <div>
                     <span>运行状态</span>
-                    <strong>{% if smtp_delivery.ready %}邮件投递已就绪{% else %}邮件投递尚未就绪{% endif %}</strong>
-                    <p>{% if smtp_delivery.ready %}后台可以发送新线索通知与超时提醒。{% else %}当前配置不会成功发送通知；请补齐发信账号与授权密码后保存并测试。{% endif %}</p>
+                    <strong>{% if smtp_delivery.ready %}邮件投递已就绪{% elif smtp_delivery.configured %}业务通知已关闭{% else %}邮件投递尚未就绪{% endif %}</strong>
+                    <p>{% if smtp_delivery.ready %}后台可以发送新线索通知与超时提醒。{% elif smtp_settings_form.vault_configuration_error %}当前无法读取后台加密配置。先恢复原密钥或有效配置，不要直接覆盖已有凭据。{% elif smtp_delivery.configured %}发信配置已保存，可以先发送一封测试邮件。{% else %}请填写发信账号与授权密码，然后发送测试邮件。{% endif %}</p>
                 </div>
                 <span class="system-email-state">{{ smtp_source_label }}</span>
             </section>
 
-            {% if smtp_settings_form.non_field_errors %}
-                <div class="form-errors">
+            {% if smtp_settings_form.vault_configuration_error or smtp_settings_form.non_field_errors %}
+                <div class="form-errors" role="alert">
+                    {% if smtp_settings_form.vault_configuration_error %}
+                        <strong>先恢复配置，再保存</strong>
+                        <p>{{ smtp_settings_form.vault_configuration_error }}</p>
+                        <p>恢复后刷新本页即可重新核对，不需要重建凭据。只有确定放弃后台配置时，才勾选下方删除确认，并点击“清除后台 SMTP 配置”；该操作不会发送测试邮件。</p>
+                    {% endif %}
                     {% for error in smtp_settings_form.non_field_errors %}
-                        <div class="field-error">{{ error }}</div>
+                        {% if error != smtp_settings_form.vault_configuration_error %}<div class="field-error">{{ error }}</div>{% endif %}
                     {% endfor %}
                 </div>
             {% endif %}
@@ -48,6 +53,7 @@
                     <label class="field field-block checkbox-field">
                         <span class="field-label">{{ smtp_settings_form.enabled.label }}</span>
                         <span class="checkbox-inline">{{ smtp_settings_form.enabled }} 开启新线索通知与定时提醒</span>
+                        <small class="field-help">启用后，定时任务也会处理符合条件的待发通知和超时提醒。</small>
                         {% for error in smtp_settings_form.enabled.errors %}<div class="field-error">{{ error }}</div>{% endfor %}
                     </label>
                 </div>
@@ -90,7 +96,7 @@
                 <div class="editor-card-head">
                     <div>
                         <h2>投递测试</h2>
-                        <p>保存并测试会向下面的地址发送一封真实邮件，用来验证服务器连接、身份认证和发件人配置。</p>
+                        <p>保持业务通知关闭，填写测试收件人，再点击“保存并发送测试邮件”。确认收到后，可勾选开启通知并保存配置。</p>
                     </div>
                 </div>
                 <label class="field field-block">
@@ -112,6 +118,7 @@
                 <div class="side-actions">
                     <button type="submit" name="action" value="save" class="button primary">保存配置</button>
                     <button type="submit" name="action" value="save_test" class="button neutral">保存并发送测试邮件</button>
+                    <button type="submit" name="action" value="clear" class="button neutral" formnovalidate>清除后台 SMTP 配置</button>
                     <a href="{% url 'console:system_users' %}" class="button neutral">返回系统设置</a>
                 </div>
             </section>
@@ -125,14 +132,14 @@
                 </div>
                 <div class="meta-list">
                     <div class="meta-item"><span>配置来源</span><strong>{{ smtp_source_label }}</strong></div>
-                    <div class="meta-item"><span>通知状态</span><strong>{% if smtp_delivery.ready %}可发送{% else %}尚未就绪{% endif %}</strong></div>
+                    <div class="meta-item"><span>通知状态</span><strong>{% if smtp_delivery.ready %}可发送{% elif smtp_delivery.configured %}已关闭{% else %}尚未就绪{% endif %}</strong></div>
                     <div class="meta-item"><span>服务器</span><strong class="mono">{{ smtp_delivery.host|default:'未设置' }}</strong></div>
                     <div class="meta-item"><span>端口</span><strong>{{ smtp_delivery.port|default:'未设置' }}</strong></div>
                     <div class="meta-item"><span>账号</span><strong>{{ smtp_delivery.username|default:'未设置' }}</strong></div>
                     <div class="meta-item"><span>发件人</span><strong>{{ smtp_delivery.from_email|default:'未设置' }}</strong></div>
                     <div class="meta-item"><span>密码</span><strong class="mono">{% if smtp_password_last4 %}****{{ smtp_password_last4 }}{% else %}未保存{% endif %}</strong></div>
                     {% if smtp_delivery.error %}
-                        <div class="meta-item"><span>配置错误</span><strong>{{ smtp_delivery.error }}</strong></div>
+                        <div class="meta-item"><span>配置错误</span><strong>后台 SMTP 配置或授权密码不可读取；请按左侧说明恢复。</strong></div>
                     {% endif %}
                 </div>
             </section>
