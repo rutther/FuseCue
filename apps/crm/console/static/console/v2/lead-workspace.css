@@ -226,3 +226,21 @@
 .nc-leads-page .nc-page-controls svg { width: 14px; height: 14px; }
 
 .nc-leads-page .nc-page-controls [aria-disabled="true"] { color: var(--nc-text-muted); background: #f7f9fc; }
+/* The selection scope takes a full row when the queue offers cross-page actions. */
+.nc-leads-page .nc-list-subbar:has(.nc-select-filtered, .nc-select-limit) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) 130px;
+    gap: 3px 8px;
+    padding-block: 5px;
+    flex: none;
+    height: auto;
+}
+.nc-leads-page .nc-list-count:has(.nc-select-filtered, .nc-select-limit) {
+    grid-column: 1 / -1;
+    justify-content: space-between;
+    min-height: 24px;
+}
+.nc-leads-page .nc-select-page { flex: none; white-space: nowrap; }
+.nc-leads-page .nc-select-filtered { white-space: normal; text-align: right; }
+.nc-leads-page .nc-select-limit { min-width: 0; text-align: right; }
+.nc-leads-page .nc-density-control { justify-self: start; }
